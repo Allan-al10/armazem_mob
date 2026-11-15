@@ -9,13 +9,17 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as authAccount from "../authAccount.js";
+import type * as authConfig from "../authConfig.js";
 import type * as credits from "../credits.js";
 import type * as crons from "../crons.js";
 import type * as customers from "../customers.js";
 import type * as dashboard from "../dashboard.js";
+import type * as googleConfig from "../googleConfig.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
 import type * as lib from "../lib.js";
+import type * as password from "../password.js";
 import type * as products from "../products.js";
 import type * as reminders from "../reminders.js";
 import type * as sales from "../sales.js";
@@ -32,13 +36,17 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  authAccount: typeof authAccount;
+  authConfig: typeof authConfig;
   credits: typeof credits;
   crons: typeof crons;
   customers: typeof customers;
   dashboard: typeof dashboard;
+  googleConfig: typeof googleConfig;
   health: typeof health;
   http: typeof http;
   lib: typeof lib;
+  password: typeof password;
   products: typeof products;
   reminders: typeof reminders;
   sales: typeof sales;

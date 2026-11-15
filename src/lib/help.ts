@@ -5,22 +5,21 @@ export type HelpContent = {
 
 export const helpTexts: Record<string, HelpContent> = {
     login: {
-        title: "Como entrar no app",
+        title: "Como entrar ou criar sua conta",
         steps: [
-            "Digite o e-mail que você usou no cadastro.",
+            "Digite o e-mail que você usa no app.",
             "Digite sua senha. Se quiser conferir, toque em Mostrar.",
-            "Toque no botão grande Entrar.",
-            "Se ainda não tem conta, toque em Criar minha conta.",
+            "Toque em Continuar. Se a conta já existir, você entra. Se ainda não existir, o app pede seu nome e telefone.",
+            "Para entrar com uma conta Google, toque em Continuar com Google.",
         ],
     },
     signup: {
-        title: "Como criar sua conta",
+        title: "Como completar sua conta",
         steps: [
-            "Este é o passo 1 de 2. Agora são os seus dados.",
+            "Este é o passo 1 de 2. O e-mail e a senha já foram definidos na tela anterior.",
             "Digite seu nome completo e um telefone com DDD.",
-            "Digite um e-mail que você usa sempre.",
-            "Crie uma senha com pelo menos 8 caracteres e repita no campo de confirmação.",
             "No passo 2 você cadastra os dados do estabelecimento que aparecem na nota.",
+            "Se o e-mail já tiver uma conta, volte e entre com a senha ou use o Google.",
         ],
     },
     store: {
@@ -61,6 +60,8 @@ export const helpTexts: Record<string, HelpContent> = {
             "O valor unitário de compra é calculado sozinho: total dividido pela quantidade.",
             "Se precisar, você pode corrigir o valor unitário.",
             "Digite o preço que você vai cobrar do cliente por unidade.",
+            "Se quiser, preencha o Desconto por quantidade. Exemplo: 4 unidades por R$ 10,00.",
+            "Deixe a quantidade do desconto vazia e o preço em branco para não ter desconto.",
             "Confira a mensagem de lucro e toque em Confirmar Entrada.",
             "O estoque, o custo e o preço de venda são atualizados na hora.",
         ],
@@ -79,7 +80,8 @@ export const helpTexts: Record<string, HelpContent> = {
         title: "Detalhe do produto",
         steps: [
             "Aqui você vê a quantidade atual e o preço de venda.",
-            "Pode corrigir o preço de venda e o aviso de estoque baixo.",
+            "Pode corrigir o preço de venda, o aviso de estoque baixo e o desconto por quantidade.",
+            "No desconto, use o exemplo 4 unidades por R$ 10,00. Deixe os campos vazios para não ter desconto.",
             "Ajustar estoque serve para perdas, quebras ou contagem.",
             "Todo ajuste precisa de um motivo e fica registrado no histórico.",
             "O histórico mostra as entradas, saídas de venda, cancelamentos e ajustes.",
@@ -93,7 +95,8 @@ export const helpTexts: Record<string, HelpContent> = {
             "Se o cliente já comprou outras vezes, toque no nome dele na lista de sugestões.",
             "Passo 2: busque o produto, toque em Adicionar e confira a quantidade com os botões − e +.",
             "Se precisar, toque em Corrigir para digitar a quantidade exata. Em quilos, pode usar vírgula.",
-            "Para dar desconto, toque em Alterar preço. O novo preço vale só para esta venda.",
+            "Se o produto tiver desconto por quantidade, o app aplica sozinho ao chegar na quantidade certa. Exemplo: 4 unidades por R$ 10,00.",
+            "Para dar outro desconto, toque em Alterar preço. O novo preço vale só para esta venda e desliga a promoção por quantidade.",
             "Passo 3: confira os produtos e o total antes de continuar.",
             "Passo 4: escolha Dinheiro, Cartão, Pix ou Fiado. No dinheiro, pode registrar o valor recebido e ver o troco.",
             "No fiado, confira o nome, digite o telefone e o endereço e escolha a data combinada para pagamento.",
@@ -221,6 +224,11 @@ export const tutorials: Record<string, TutorialStep[]> = {
             title: "Preço de venda",
             text: "Digite por quanto você vai vender cada unidade. Antes de salvar, o aplicativo mostra o lucro.",
         },
+        {
+            icon: "🎁",
+            title: "Desconto por quantidade",
+            text: "Se quiser, preencha a quantidade e o preço total do desconto. Exemplo: 4 unidades por R$ 10,00. Deixe vazio para não ter desconto.",
+        },
     ],
     estoque: [
         {
@@ -241,7 +249,7 @@ export const tutorials: Record<string, TutorialStep[]> = {
         {
             icon: "👆",
             title: "Ver os detalhes",
-            text: "Toque em um produto para ver o histórico, mudar o preço ou ajustar a quantidade por perda, quebra ou contagem.",
+            text: "Toque em um produto para ver o histórico, mudar o preço, criar um desconto por quantidade ou ajustar a quantidade por perda, quebra ou contagem.",
         },
     ],
     vender: [
@@ -313,6 +321,10 @@ export const fieldHelp = {
     boxTotal: "É o valor total que você pagou pela caixa inteira.",
     unitCost: "Quanto custou cada unidade. O app calcula dividindo a caixa pela quantidade.",
     salePrice: "É o preço que você vai cobrar do cliente por unidade.",
+    quantityDiscount:
+        "Opcional. Exemplo: 4 unidades por R$ 10,00. Deixe a quantidade vazia e o preço em branco para não ter desconto.",
+    quantityDiscountPrice:
+        "É o valor total das unidades do desconto. Exemplo: 4 unidades por R$ 10,00.",
     supplier: "Opcional. Nome de quem vendeu a mercadoria.",
     lowStockThreshold: "Quando a quantidade ficar igual ou menor que este número, o app mostra o aviso de estoque baixo.",
     newQuantity: "Digite a quantidade que você contou de verdade. Pode ser zero.",

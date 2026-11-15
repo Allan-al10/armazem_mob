@@ -19,7 +19,11 @@ import {
 import { formatCents } from "@/lib/money";
 import { getDeviceTimezoneOffsetMinutes } from "@/lib/push";
 import { formatQuantityWithUnit } from "@/lib/quantity";
-import { formatSaleNumber, paymentMethodLabel } from "@/lib/sale";
+import {
+    formatSaleNumber,
+    paymentMethodLabel,
+    saleItemPromotionLabel,
+} from "@/lib/sale";
 import { theme } from "@/theme";
 import { useAppTheme } from "@/themeContext";
 
@@ -491,51 +495,73 @@ export default function SalesReportScreen() {
                                                         Itens não encontrados para esta venda.
                                                     </Text>
                                                 ) : (
-                                                    items.map((item) => (
-                                                        <View
-                                                            key={item._id}
-                                                            style={styles.itemRow}
-                                                        >
-                                                            <View style={styles.itemInfo}>
+                                                    items.map((item) => {
+                                                        const promotion =
+                                                            saleItemPromotionLabel(item);
+                                                        return (
+                                                            <View
+                                                                key={item._id}
+                                                                style={styles.itemRow}
+                                                            >
+                                                                <View style={styles.itemInfo}>
+                                                                    <Text
+                                                                        style={[
+                                                                            styles.itemName,
+                                                                            {
+                                                                                color: colors.text,
+                                                                            },
+                                                                        ]}
+                                                                        numberOfLines={1}
+                                                                    >
+                                                                        {item.productName}
+                                                                    </Text>
+                                                                    <Text
+                                                                        style={[
+                                                                            styles.itemMeta,
+                                                                            {
+                                                                                color: colors.textMuted,
+                                                                            },
+                                                                        ]}
+                                                                    >
+                                                                        {formatQuantityWithUnit(
+                                                                            item.quantity,
+                                                                            item.unit,
+                                                                        )}
+                                                                        {promotion
+                                                                            ? ""
+                                                                            : ` × ${formatCents(
+                                                                                  item.unitPriceCents,
+                                                                              )}`}
+                                                                    </Text>
+                                                                    {promotion ? (
+                                                                        <Text
+                                                                            style={[
+                                                                                styles.itemPromotion,
+                                                                                {
+                                                                                    color: colors.success,
+                                                                                },
+                                                                            ]}
+                                                                        >
+                                                                            Promoção:{" "}
+                                                                            {promotion}
+                                                                        </Text>
+                                                                    ) : null}
+                                                                </View>
                                                                 <Text
                                                                     style={[
-                                                                        styles.itemName,
-                                                                        { color: colors.text },
-                                                                    ]}
-                                                                    numberOfLines={1}
-                                                                >
-                                                                    {item.productName}
-                                                                </Text>
-                                                                <Text
-                                                                    style={[
-                                                                        styles.itemMeta,
+                                                                        styles.itemSubtotal,
                                                                         {
-                                                                            color: colors.textMuted,
+                                                                            color: colors.text,
                                                                         },
                                                                     ]}
                                                                 >
-                                                                    {formatQuantityWithUnit(
-                                                                        item.quantity,
-                                                                        item.unit,
-                                                                    )}{" "}
-                                                                    ×{" "}
                                                                     {formatCents(
-                                                                        item.unitPriceCents,
+                                                                        item.subtotalCents,
                                                                     )}
                                                                 </Text>
                                                             </View>
-                                                            <Text
-                                                                style={[
-                                                                    styles.itemSubtotal,
-                                                                    { color: colors.text },
-                                                                ]}
-                                                            >
-                                                                {formatCents(
-                                                                    item.subtotalCents,
-                                                                )}
-                                                            </Text>
-                                                        </View>
-                                                    ))
+                                                        );
+                                                    })
                                                 )}
                                             </View>
 
@@ -1045,6 +1071,11 @@ const styles = StyleSheet.create({
     itemMeta: {
         fontSize: 13,
         lineHeight: 18,
+    },
+    itemPromotion: {
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: "700",
     },
     itemSubtotal: {
         fontSize: 15,

@@ -164,6 +164,73 @@ describe("sales.create", () => {
         expect(state.store?.nextSaleNumber).toBe(2);
     });
 
+    test("aplica o desconto por quantidade e guarda o snapshot na venda", async () => {
+        const t = convexTest(schema, modules);
+        const { userId, customerId, productId } = await seedStore(t, 10);
+        await t.run(async (ctx) => {
+            await ctx.db.patch(productId, {
+                salePriceCents: 300,
+                lastUnitCostCents: 100,
+                discountQuantity: 4,
+                discountPriceCents: 1000,
+            });
+        });
+        const asMaria = t.withIdentity({ subject: userId });
+
+        const saleId = await asMaria.mutation(api.sales.create, {
+            customerId,
+            customerName: "Maria Souza",
+            customerPhone: "11999999999",
+            items: [{ productId, quantity: 5, unitPriceCents: 300 }],
+            paymentMethod: "cash",
+        });
+
+        const state = await readSaleState(t, saleId, productId);
+
+        expect(state.product?.stockQty).toBe(5);
+        expect(state.sale?.totalCents).toBe(1300);
+        expect(state.items[0]).toMatchObject({
+            quantity: 5,
+            unitPriceCents: 300,
+            subtotalCents: 1300,
+            discountQuantity: 4,
+            discountPriceCents: 1000,
+        });
+    });
+
+    test("não aplica o desconto quando o preço foi alterado na venda", async () => {
+        const t = convexTest(schema, modules);
+        const { userId, customerId, productId } = await seedStore(t, 10);
+        await t.run(async (ctx) => {
+            await ctx.db.patch(productId, {
+                salePriceCents: 300,
+                lastUnitCostCents: 100,
+                discountQuantity: 4,
+                discountPriceCents: 1000,
+            });
+        });
+        const asMaria = t.withIdentity({ subject: userId });
+
+        const saleId = await asMaria.mutation(api.sales.create, {
+            customerId,
+            customerName: "Maria Souza",
+            customerPhone: "11999999999",
+            items: [{ productId, quantity: 4, unitPriceCents: 250 }],
+            paymentMethod: "cash",
+        });
+
+        const state = await readSaleState(t, saleId, productId);
+
+        expect(state.sale?.totalCents).toBe(1000);
+        expect(state.items[0]).toMatchObject({
+            quantity: 4,
+            unitPriceCents: 250,
+            subtotalCents: 1000,
+        });
+        expect(state.items[0]?.discountQuantity).toBeUndefined();
+        expect(state.items[0]?.discountPriceCents).toBeUndefined();
+    });
+
     test("não grava nada quando o estoque é insuficiente", async () => {
         const t = convexTest(schema, modules);
         const { userId, customerId, productId } = await seedStore(t, 2);

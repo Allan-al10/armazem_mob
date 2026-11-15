@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
-import { ErrorBanner } from "@/components/ErrorBanner";
+import { FormErrorSummary } from "@/components/FormErrorSummary";
 import { TextField } from "@/components/TextField";
 import { friendlyError } from "@/lib/errors";
 import { fieldHelp } from "@/lib/help";
@@ -24,6 +24,7 @@ type FormErrors = Partial<
 type StoreFormProps = {
     initial?: StoreFormValues;
     submitLabel: string;
+    summaryTitle?: string;
     onSubmit: (values: StoreFormValues) => Promise<void>;
 };
 
@@ -85,7 +86,12 @@ function validate(values: StoreFormValues): FormErrors {
     return errors;
 }
 
-export function StoreForm({ initial, submitLabel, onSubmit }: StoreFormProps) {
+export function StoreForm({
+    initial,
+    submitLabel,
+    summaryTitle = "Confira antes de continuar:",
+    onSubmit,
+}: StoreFormProps) {
     const [values, setValues] = useState<StoreFormValues>(() => withMasks(initial));
     const [errors, setErrors] = useState<FormErrors>({});
     const [submitError, setSubmitError] = useState<string | null>(null);
@@ -113,10 +119,7 @@ export function StoreForm({ initial, submitLabel, onSubmit }: StoreFormProps) {
         const nextErrors = validate(values);
         setErrors(nextErrors);
 
-        if (Object.keys(nextErrors).length > 0) {
-            setSubmitError("Confira os campos destacados em vermelho.");
-            return;
-        }
+        if (Object.keys(nextErrors).length > 0) return;
 
         setSubmitError(null);
         setSubmitting(true);
@@ -145,8 +148,6 @@ export function StoreForm({ initial, submitLabel, onSubmit }: StoreFormProps) {
 
     return (
         <View style={styles.form}>
-            <ErrorBanner message={submitError} />
-
             <Text style={styles.sectionTitle}>Estabelecimento</Text>
 
             <TextField
@@ -266,6 +267,23 @@ export function StoreForm({ initial, submitLabel, onSubmit }: StoreFormProps) {
                 autoCapitalize="characters"
                 autoCorrect={false}
                 maxLength={2}
+            />
+
+            <FormErrorSummary
+                error={submitError}
+                messages={[
+                    errors.tradeName,
+                    errors.cnpj,
+                    errors.ownerName,
+                    errors.phone,
+                    errors.street,
+                    errors.number,
+                    errors.district,
+                    errors.city,
+                    errors.state,
+                ]}
+                title={summaryTitle}
+                errorTitle="Não foi possível salvar os dados"
             />
 
             <BigButton

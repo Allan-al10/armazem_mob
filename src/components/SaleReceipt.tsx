@@ -3,7 +3,11 @@ import type { Doc } from "@/lib/api";
 import { formatDateBR, formatDateTimeBR } from "@/lib/date";
 import { formatCents } from "@/lib/money";
 import { formatQuantityWithUnit } from "@/lib/quantity";
-import { formatSaleNumber, paymentMethodLabel } from "@/lib/sale";
+import {
+    formatSaleNumber,
+    paymentMethodLabel,
+    saleItemPromotionLabel,
+} from "@/lib/sale";
 import { formatCnpj, formatPhone } from "@/lib/validation";
 import { theme } from "@/theme";
 
@@ -55,18 +59,30 @@ export function SaleReceipt({ store, sale, items, credit }: SaleReceiptProps) {
             </View>
 
             <View style={styles.itemsBox}>
-                {items.map((item) => (
-                    <View key={item._id} style={styles.itemRow}>
-                        <View style={styles.itemInfo}>
-                            <Text style={styles.itemName}>{item.productName}</Text>
-                            <Text style={styles.itemDetail}>
-                                {formatQuantityWithUnit(item.quantity, item.unit)} ×{" "}
-                                {formatCents(item.unitPriceCents)}
+                {items.map((item) => {
+                    const promotion = saleItemPromotionLabel(item);
+                    return (
+                        <View key={item._id} style={styles.itemRow}>
+                            <View style={styles.itemInfo}>
+                                <Text style={styles.itemName}>{item.productName}</Text>
+                                <Text style={styles.itemDetail}>
+                                    {formatQuantityWithUnit(item.quantity, item.unit)}
+                                    {promotion
+                                        ? ""
+                                        : ` × ${formatCents(item.unitPriceCents)}`}
+                                </Text>
+                                {promotion ? (
+                                    <Text style={styles.itemPromotion}>
+                                        Promoção: {promotion}
+                                    </Text>
+                                ) : null}
+                            </View>
+                            <Text style={styles.itemSubtotal}>
+                                {formatCents(item.subtotalCents)}
                             </Text>
                         </View>
-                        <Text style={styles.itemSubtotal}>{formatCents(item.subtotalCents)}</Text>
-                    </View>
-                ))}
+                    );
+                })}
             </View>
 
             <View style={styles.totalRow}>
@@ -215,6 +231,12 @@ const styles = StyleSheet.create({
         fontSize: theme.font.small,
         lineHeight: theme.lineHeight.small,
         color: theme.colors.textMuted,
+    },
+    itemPromotion: {
+        fontSize: theme.font.small,
+        lineHeight: theme.lineHeight.small,
+        fontWeight: "700",
+        color: theme.colors.success,
     },
     itemSubtotal: {
         fontSize: theme.font.body,

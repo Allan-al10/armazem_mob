@@ -8,17 +8,20 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { MoneyInput } from "@/components/MoneyInput";
 import { ProductPicker, type ProductOption } from "@/components/ProductPicker";
+import { QuantityDiscountFields } from "@/components/QuantityDiscountFields";
 import { Screen } from "@/components/Screen";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { TextField } from "@/components/TextField";
 import { TutorialModal } from "@/components/TutorialModal";
 import { api } from "@/lib/api";
 import { addDays, startOfDay } from "@/lib/date";
+import { validateQuantityDiscount } from "@/lib/discount";
 import { friendlyError } from "@/lib/errors";
 import { fieldHelp } from "@/lib/help";
 import { useTutorial } from "@/lib/useTutorial";
 import { calculateProfit, calculateUnitCostCents, formatCents } from "@/lib/money";
 import {
+    formatQuantity,
     formatQuantityWithUnit,
     isValidQuantityForUnit,
     parseQuantity,
@@ -30,7 +33,17 @@ import { theme } from "@/theme";
 type Mode = "existing" | "new";
 type Arrival = "today" | "yesterday";
 type FormErrors = Partial<
-    Record<"product" | "productName" | "quantity" | "boxTotal" | "unitCost" | "salePrice", string>
+    Record<
+        | "product"
+        | "productName"
+        | "quantity"
+        | "boxTotal"
+        | "unitCost"
+        | "salePrice"
+        | "discountQuantity"
+        | "discountPrice",
+        string
+    >
 >;
 
 const UNIT_OPTIONS = [
@@ -63,6 +76,8 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
     const [unitCostCents, setUnitCostCents] = useState(0);
     const [unitCostEdited, setUnitCostEdited] = useState(false);
     const [salePriceCents, setSalePriceCents] = useState(0);
+    const [discountQuantityText, setDiscountQuantityText] = useState("");
+    const [discountPriceCents, setDiscountPriceCents] = useState(0);
     const [supplier, setSupplier] = useState("");
     const [arrival, setArrival] = useState<Arrival>("today");
     const [errors, setErrors] = useState<FormErrors>({});
@@ -98,6 +113,12 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
         setUnitCostEdited(false);
         setUnitCostCents(product.lastUnitCostCents > 0 ? product.lastUnitCostCents : 0);
         setSalePriceCents(product.salePriceCents > 0 ? product.salePriceCents : 0);
+        setDiscountQuantityText(
+            product.discountQuantity && product.discountQuantity > 0
+                ? formatQuantity(product.discountQuantity)
+                : "",
+        );
+        setDiscountPriceCents(product.discountPriceCents ?? 0);
         setErrors({});
         setSubmitError(null);
         setSavedMessage(null);
@@ -108,6 +129,8 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
         setSelected(null);
         setNewName("");
         setNewUnit("unidade");
+        setDiscountQuantityText("");
+        setDiscountPriceCents(0);
         setErrors({});
         setSubmitError(null);
         setSavedMessage(null);
@@ -118,6 +141,8 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
         setSelected(null);
         setNewName("");
         setNewUnit("unidade");
+        setDiscountQuantityText("");
+        setDiscountPriceCents(0);
         setErrors({});
     };
 
@@ -156,6 +181,23 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
             next.salePrice = "Digite o preço de venda.";
         }
 
+        const hasDiscountInput =
+            discountQuantityText.trim() !== "" || discountPriceCents > 0;
+        if (hasDiscountInput) {
+            const discountValidation = validateQuantityDiscount({
+                discountQuantity: parseQuantity(discountQuantityText),
+                discountPriceCents,
+                salePriceCents,
+                unit: currentUnit,
+            });
+            if (discountValidation.quantityError) {
+                next.discountQuantity = discountValidation.quantityError;
+            }
+            if (discountValidation.priceError) {
+                next.discountPrice = discountValidation.priceError;
+            }
+        }
+
         return next;
     };
 
@@ -171,6 +213,11 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
         const quantity = parseQuantity(quantityText);
         const name = selected ? selected.name : normalizeSpaces(newName);
         const previousQty = selected ? selected.stockQty : 0;
+        const hasDiscountInput =
+            discountQuantityText.trim() !== "" || discountPriceCents > 0;
+        const discountQuantity = hasDiscountInput
+            ? parseQuantity(discountQuantityText)
+            : 0;
         const arrivedAt =
             arrival === "today"
                 ? startOfDay().getTime()
@@ -188,6 +235,12 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
                 boxTotalCostCents: boxTotalCents,
                 unitCostCents,
                 salePriceCents,
+                // Só envia os campos novos quando há desconto configurado.
+                // Assim a tela continua compatível com deployments que ainda
+                // não têm a funcionalidade de desconto.
+                ...(hasDiscountInput
+                    ? { discountQuantity, discountPriceCents }
+                    : {}),
                 arrivedAt,
                 ...(normalizeSpaces(supplier) ? { supplier: normalizeSpaces(supplier) } : {}),
             });
@@ -211,6 +264,8 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
             setUnitCostCents(0);
             setUnitCostEdited(false);
             setSalePriceCents(0);
+            setDiscountQuantityText("");
+            setDiscountPriceCents(0);
             setSupplier("");
             setArrival("today");
             setErrors({});
@@ -258,8 +313,6 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
                 showBack={!inTab}
             />
             <Screen>
-                <ErrorBanner message={submitError} />
-
                 {savedMessage ? (
                     <FeedbackBanner
                         tone="success"
@@ -418,6 +471,28 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
                     )
                 ) : null}
 
+                <QuantityDiscountFields
+                    unit={currentUnit}
+                    salePriceCents={salePriceCents}
+                    quantityText={discountQuantityText}
+                    priceCents={discountPriceCents}
+                    onChangeQuantityText={(text) => {
+                        setDiscountQuantityText(text);
+                        setErrors((current) => ({
+                            ...current,
+                            discountQuantity: undefined,
+                        }));
+                        setSubmitError(null);
+                    }}
+                    onChangePriceCents={(cents) => {
+                        setDiscountPriceCents(cents);
+                        setErrors((current) => ({ ...current, discountPrice: undefined }));
+                        setSubmitError(null);
+                    }}
+                    quantityError={errors.discountQuantity}
+                    priceError={errors.discountPrice}
+                />
+
                 <Text style={styles.sectionTitle}>Detalhes</Text>
 
                 <View style={styles.fieldGroup}>
@@ -435,6 +510,8 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
                     autoCorrect={false}
                     maxLength={80}
                 />
+
+                <ErrorBanner message={submitError} />
 
                 <BigButton
                     label="Confirmar Entrada"

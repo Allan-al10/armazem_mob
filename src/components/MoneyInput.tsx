@@ -12,6 +12,8 @@ type MoneyInputProps = {
     info?: string;
     required?: boolean;
     placeholder?: string;
+    /** Permite deixar o campo vazio, usado em descontos opcionais. */
+    allowEmpty?: boolean;
 };
 
 export function MoneyInput({
@@ -22,21 +24,30 @@ export function MoneyInput({
     info,
     required = false,
     placeholder = "0,00",
+    allowEmpty = false,
 }: MoneyInputProps) {
     const { colors } = useAppTheme();
-    const [text, setText] = useState(() => centsToInput(valueCents));
+    const [text, setText] = useState(() =>
+        allowEmpty && valueCents === 0 ? "" : centsToInput(valueCents),
+    );
     const [focused, setFocused] = useState(false);
     const [showInfo, setShowInfo] = useState(false);
 
     useEffect(() => {
         if (!focused) {
             // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza o texto quando o valor muda fora do foco
-            setText(centsToInput(valueCents));
+            setText(allowEmpty && valueCents === 0 ? "" : centsToInput(valueCents));
         }
-    }, [valueCents, focused]);
+    }, [valueCents, focused, allowEmpty]);
 
     const handleChange = (raw: string) => {
         const cleaned = raw.replace(/[^\d,]/g, "");
+        if (allowEmpty && cleaned === "") {
+            setText("");
+            onChangeCents(0);
+            return;
+        }
+
         const [reaisPart, ...decimalParts] = cleaned.split(",");
         const reais = reaisPart.slice(0, 9);
         const decimals = decimalParts.join("").slice(0, 2);
@@ -47,7 +58,13 @@ export function MoneyInput({
 
     const handleBlur = () => {
         setFocused(false);
-        const formatted = centsToInput(parseMoneyToCents(text));
+        const cents = parseMoneyToCents(text);
+        if (allowEmpty && cents === 0) {
+            setText("");
+            onChangeCents(0);
+            return;
+        }
+        const formatted = centsToInput(cents);
         setText(formatted);
         onChangeCents(parseMoneyToCents(formatted));
     };

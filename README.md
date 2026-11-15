@@ -59,7 +59,7 @@ npx convex run health:ping
 
 ### Autenticação
 
-O app usa **Convex Auth** com e-mail e senha.
+O app usa **Convex Auth** com e-mail/senha e Google.
 
 - As chaves `JWT_PRIVATE_KEY` e `JWKS` ficam configuradas **no deployment**, não no `.env.local`.
 - Nos deployments `dynamic-swan-561` (teste/produção) e `amiable-stork-958` (desenvolvimento do backend), elas já estão configuradas. Se criar um novo deployment, rode:
@@ -75,7 +75,49 @@ O app usa **Convex Auth** com e-mail e senha.
   ```
 
 - No celular, a sessão é guardada no `expo-secure-store`; na web, no `localStorage`.
-- O cadastro tem duas etapas: primeiro os dados da pessoa, depois os dados do estabelecimento.
+- O login e o primeiro cadastro usam a mesma tela: a pessoa informa e-mail e senha. Se a conta existir, o app valida a senha e entra; se não existir, o app abre a etapa que pede nome e telefone. Depois vem o cadastro do estabelecimento.
+- A senha é conferida pela action `password:checkPassword` antes do `auth:signIn`; senha errada mostra uma mensagem clara e não gera o erro genérico `Server Error` no console.
+- O cadastro por senha e o login pelo Google **não são vinculados automaticamente** pelo e-mail. Se o e-mail já tiver uma conta com senha, o Google é bloqueado e a pessoa deve entrar com a senha; se já tiver conta Google, o cadastro por senha é bloqueado. Isso evita que alguém crie uma conta com o e-mail de outra pessoa.
+
+#### Configurar o login com Google
+
+1. No [Google Cloud Console](https://console.cloud.google.com/auth/overview), crie um cliente OAuth do tipo **Web application**. Se for o primeiro cliente do projeto, configure também a tela de consentimento (nome do app, e-mail de suporte e público **External**). Enquanto a tela estiver em modo de teste, adicione em **Test users** o e-mail Google que será usado no teste.
+2. Em **Authorized redirect URIs**, cadastre o callback do deployment usado pelo app:
+
+   ```text
+   https://dynamic-swan-561.convex.site/api/auth/callback/google
+   ```
+
+   Para o backend de desenvolvimento, use também:
+
+   ```text
+   https://amiable-stork-958.convex.site/api/auth/callback/google
+   ```
+
+3. Configure as variáveis no Convex (o `SITE_URL` é o endereço do app no celular):
+
+   ```bash
+   npx convex env set AUTH_GOOGLE_ID "seu-client-id"
+   npx convex env set AUTH_GOOGLE_SECRET "seu-client-secret"
+   npx convex env set SITE_URL "estoquefacil://"
+   npx convex env set AUTH_REDIRECT_ORIGINS "http://localhost:8081,http://127.0.0.1:8081,http://localhost:8082,http://127.0.0.1:8082"
+
+   npx convex env set --prod AUTH_GOOGLE_ID "seu-client-id"
+   npx convex env set --prod AUTH_GOOGLE_SECRET "seu-client-secret"
+   npx convex env set --prod SITE_URL "estoquefacil://"
+   npx convex env set --prod AUTH_REDIRECT_ORIGINS "http://localhost:8081,http://127.0.0.1:8081,http://localhost:8082,http://127.0.0.1:8082"
+   ```
+
+   O `AUTH_REDIRECT_ORIGINS` lista as origens web que podem receber o retorno do OAuth. Inclua a porta que o `expo start --web` estiver usando; se a porta mudar, atualize a variável. Sem a porta correta, o callback do Google responde `Server Error` e o navegador não volta para o login.
+
+4. Publique o backend e gere um novo build do app:
+
+   ```bash
+   npx convex deploy --yes
+   npx eas-cli@latest build --profile preview --platform android
+   ```
+
+O botão **Continuar com Google** só fica habilitado quando `AUTH_GOOGLE_ID` e `AUTH_GOOGLE_SECRET` existem no deployment. O fluxo usa `expo-auth-session` + `expo-web-browser` e retorna para o app pelo scheme `estoquefacil://`. Por isso ele funciona em development build/APK; no Expo Go e no navegador local o endereço de retorno é a origem do `expo start --web` (por exemplo, `http://localhost:8082`) e precisa estar em `AUTH_REDIRECT_ORIGINS`.
 
 ### Ambientes e teste no celular
 
@@ -152,15 +194,15 @@ A barra inferior tem quatro abas grandes, com ícone e texto: **Início**, **Pro
 
 ### Estoque
 
-- **Caixa (chegou mercadoria):** escolha um produto existente ou crie um novo, informe a quantidade, o valor total da caixa e o preço de venda. O custo por unidade é calculado automaticamente e pode ser corrigido. Se o preço de venda ficar abaixo do custo, o app pede confirmação.
-- **Produtos:** busque pelo nome, veja quantidade e preço e toque no produto para editar o preço, ajustar o estoque (sempre com motivo), ver o histórico de entradas, saídas, cancelamentos e ajustes ou excluir o produto com confirmação. A exclusão preserva o histórico de vendas.
+- **Caixa (chegou mercadoria):** escolha um produto existente ou crie um novo, informe a quantidade, o valor total da caixa e o preço de venda. O custo por unidade é calculado automaticamente e pode ser corrigido. Também é possível cadastrar um **desconto por quantidade** opcional, por exemplo, 4 unidades por R$ 10,00. Se o preço de venda ficar abaixo do custo, o app pede confirmação.
+- **Produtos:** busque pelo nome, veja quantidade, preço e desconto por quantidade. Toque no produto para editar o preço, o desconto, ajustar o estoque (sempre com motivo), ver o histórico de entradas, saídas, cancelamentos e ajustes ou excluir o produto com confirmação. A exclusão preserva o histórico de vendas.
 - O aviso **Estoque baixo** aparece quando a quantidade chega ao limite do produto (padrão: 5, editável no detalhe). O Início mostra quantos produtos precisam de reposição.
 - Quantidades aceitam casas decimais apenas para produtos vendidos por quilo (kg).
 
 ### Vendas
 
 - **Nova venda:** o fluxo tem 4 passos. No primeiro, informe o nome do cliente (obrigatório) e, se quiser, o telefone. Se o cliente já comprou antes, toque na sugestão para reaproveitar o cadastro.
-- **Produtos:** busque pelo nome, toque em **Adicionar** e confira a quantidade com os botões grandes **−** e **+**. Em produtos por quilo, cada toque soma ou diminui 0,5 kg; use **Corrigir** para digitar a quantidade exata. **Alterar preço** vale só para aquela venda e mostra o desconto ou aumento antes de confirmar.
+- **Produtos:** busque pelo nome, toque em **Adicionar** e confira a quantidade com os botões grandes **−** e **+**. Em produtos por quilo, cada toque soma ou diminui 0,5 kg; use **Corrigir** para digitar a quantidade exata. O **desconto por quantidade** do produto entra sozinho ao alcançar a quantidade certa; **Alterar preço** vale só para aquela venda e desativa a promoção por quantidade naquele item.
 - **Resumo e pagamento:** confira os itens e o total. Escolha **Dinheiro**, **Cartão**, **Pix** ou **Fiado**. No dinheiro, o campo **Valor recebido** é opcional e mostra o troco. No fiado, o formulário pede telefone, endereço e a data combinada (veja a seção **Fiado**).
 - **Estoque:** ao concluir, a venda, os itens, a baixa do estoque e o número sequencial são gravados na mesma transação. Se faltar estoque, nada é gravado e o app avisa quanto existe.
 - **Nota:** mostra os dados da loja, número, data, cliente, itens, total, pagamento e, no fiado, a data combinada para pagamento, além do rodapé "Comprovante simples, não substitui documento fiscal." É possível enviar por WhatsApp ou SMS, imprimir e salvar/compartilhar em PDF. Na web, a impressão abre a janela do navegador; no celular, há botões separados para imprimir e para compartilhar o PDF.
@@ -221,16 +263,19 @@ npx expo export --platform web
 npx expo export --platform android
 ```
 
-O lint está configurado com ESLint 9 + `eslint-config-expo` e passa sem avisos. O **Vitest** roda 7 arquivos e **47 testes** cobrindo moeda, saldo de fiado, vendas/baixa de estoque, lembretes, horário, configurações, datas, cálculo de custo/lucro do registro, agrupamento mensal do resumo geral e preferências de tema/fonte/acesso rápido; os testes do Convex usam `convex-test` em edge-runtime. As Fases 3 e 4 também foram validadas por testes e2e temporários do backend com `ConvexHttpClient` (62 e 66 verificações), removidos depois da execução.
+O lint está configurado com ESLint 9 + `eslint-config-expo` e passa sem avisos. O **Vitest** roda 13 arquivos e **82 testes** cobrindo moeda, saldo de fiado, descontos, vendas/baixa de estoque, lembretes, horário, configurações, datas, cálculo de custo/lucro do registro, agrupamento mensal do resumo geral, preferências de tema/fonte/acesso rápido, status de conta, verificação de senha antes do login e regras de segurança do vínculo entre senha e Google; os testes do Convex usam `convex-test` em edge-runtime. As Fases 3 e 4 também foram validadas por testes e2e temporários do backend com `ConvexHttpClient` (62 e 66 verificações), removidos depois da execução.
 
-O `expo-doctor` passa nos **21/21 checks**. Os bundles web e Android e o deploy local do Convex foram verificados. A interface reformulada também foi percorrida por um roteiro Playwright temporário no Chrome, em viewport de 420×900: cadastro, criação da loja, Início, Configurações com tema **Escuro** e letra **Muito grande** e **Resumo geral** de vendas, sem erros de console, `pageerror` ou requisições falhas. O push remoto real, o toque na notificação e a voz ainda dependem de um development build em aparelho físico. O `.gitignore` mantém `.expo/`, `.env*.local`, `node_modules/`, `dist/`, `.convex/` e `coverage/` fora do repositório.
+O `expo-doctor` passa nos **20/20 checks**. Os bundles web e Android e o deploy local do Convex foram verificados. A interface reformulada também foi percorrida por um roteiro Playwright temporário no Chrome, em viewport de 420×900: cadastro, criação da loja, Início, Configurações com tema **Escuro** e letra **Muito grande** e **Resumo geral** de vendas, sem erros de console, `pageerror` ou requisições falhas. O push remoto real, o toque na notificação e a voz ainda dependem de um development build em aparelho físico. O `.gitignore` mantém `.expo/`, `.env*.local`, `node_modules/`, `dist/`, `.convex/` e `coverage/` fora do repositório.
 
 ## Estrutura
 
 ```
 .
 ├── convex/              # backend Convex
-│   ├── auth.ts          # Convex Auth + provider de senha
+│   ├── auth.ts          # Convex Auth + provider de senha + Google condicional
+│   ├── authAccount.ts   # criação/atualização de usuário e bloqueio de linking por e-mail
+│   ├── authConfig.ts    # informa se o Google está configurado
+│   ├── password.ts      # confere a senha antes do auth:signIn (evita "Server Error" no console)
 │   ├── schema.ts        # authTables + users + stores + products + stockEntries + stockMovements + customers + sales + saleItems + credits + creditPayments + pushTokens
 │   ├── crons.ts         # cron de atrasados e envio de avisos
 │   ├── reminders.ts     # configurações, tokens, coleta e envio de push
@@ -242,17 +287,19 @@ O `expo-doctor` passa nos **21/21 checks**. Os bundles web e Android e o deploy 
 │   ├── dashboard.ts     # resumo de vendas do dia e estoque baixo
 │   ├── lib.ts           # requireStore (usuário logado + loja)
 │   ├── stores.ts        # getMine, create, update e contador de venda
-│   ├── users.ts         # current
+│   ├── users.ts         # current + accountStatus
 │   ├── sales.test.ts    # testes de venda/estoque com convex-test
-│   └── reminders.test.ts # testes de avisos, horário e configurações
+│   ├── reminders.test.ts # testes de avisos, horário e configurações
+│   ├── users.test.ts    # testes de status de conta
+│   └── authAccount.test.ts # testes das regras de segurança de conta
 ├── src/
 │   ├── app/             # rotas do Expo Router
-│   │   ├── (auth)/      # login e cadastro
+│   │   ├── (auth)/      # entrada unificada e cadastro de dados
 │   │   ├── (setup)/     # cadastro do estabelecimento
 │   │   └── (app)/       # Stack autenticado: abas, detalhes, configurações e Meu cadastro
 │   │       └── (tabs)/  # barra inferior: Início, Produtos, Caixa e Nota
 │   ├── components/      # componentes acessíveis, tutorial, logo, cartões e diálogos
-│   ├── lib/             # moeda, quantidade, validações, datas, registro de vendas, preferências, erros, ajuda, nota, fiado, push e tutorial
+│   ├── lib/             # moeda, quantidade, validações, datas, registro de vendas, preferências, erros, ajuda, nota, fiado, push, tutorial e fluxo de autenticação
 │   ├── theme.ts         # temas claro/escuro, fontes e espaçamentos acessíveis
 │   ├── themeContext.tsx # preferências de tema, escala de fonte e acesso rápido
 │   └── assets/          # imagens
@@ -266,4 +313,4 @@ O `expo-doctor` passa nos **21/21 checks**. Os bundles web e Android e o deploy 
 
 ## Próximos passos
 
-A Fase 5 está concluída no código e a reformulação visual foi implementada. O que falta é **validação externa**: testar a interface em aparelho físico (push, voz, impressão/PDF, compartilhamento e links), configurar o deployment Convex de produção, vincular o projeto EAS com credenciais FCM/APNs, gerar o build final e fazer o teste com pessoas de 50+. O detalhamento está em [RELATORIO.md](RELATORIO.md).
+A Fase 5 está concluída no código e a reformulação visual foi implementada. O que falta é **validação externa**: testar a interface em aparelho físico (push, voz, impressão/PDF, compartilhamento e links), configurar as credenciais Google OAuth, vincular o projeto EAS com credenciais FCM/APNs, gerar o build final e fazer o teste com pessoas de 50+. O detalhamento está em [RELATORIO.md](RELATORIO.md).

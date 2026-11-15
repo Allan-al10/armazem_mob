@@ -65,7 +65,11 @@ export default function StoreSetupScreen() {
                     pode corrigir tudo depois em Meus Dados.
                 </Text>
 
-                <StoreForm submitLabel="Começar a Usar" onSubmit={handleCreate} />
+                <StoreForm
+                    submitLabel="Começar a Usar"
+                    summaryTitle="Confira antes de começar:"
+                    onSubmit={handleCreate}
+                />
 
                 <BigButton
                     label="Sair da conta"

@@ -1,4 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+    hasQuantityDiscount,
+    quantityDiscountLabel,
+} from "@/lib/discount";
 import { formatCents } from "@/lib/money";
 import { formatQuantityWithUnit } from "@/lib/quantity";
 import type { ProductUnit } from "@/lib/types";
@@ -11,6 +15,8 @@ export type ProductCardData = {
     unit: ProductUnit;
     salePriceCents: number;
     lowStockThreshold: number;
+    discountQuantity?: number;
+    discountPriceCents?: number;
 };
 
 export function ProductCard({
@@ -22,6 +28,10 @@ export function ProductCard({
 }) {
     const { colors } = useAppTheme();
     const low = product.stockQty <= product.lowStockThreshold;
+    const hasDiscount = hasQuantityDiscount(
+        product.discountQuantity,
+        product.discountPriceCents,
+    );
 
     return (
         <Pressable
@@ -31,8 +41,14 @@ export function ProductCard({
                 product.stockQty,
                 product.unit,
             )} em estoque. Preço ${formatCents(product.salePriceCents)}.${
-                low ? " Estoque baixo." : ""
-            }`}
+                hasDiscount
+                    ? ` Promoção: ${quantityDiscountLabel(
+                          product.discountQuantity as number,
+                          product.discountPriceCents as number,
+                          product.unit,
+                      )}.`
+                    : ""
+            }${low ? " Estoque baixo." : ""}`}
             accessibilityHint="Toque para ver e editar o produto"
             style={({ pressed }) => [
                 styles.card,
@@ -72,6 +88,16 @@ export function ProductCard({
                 <Text style={[styles.price, { color: colors.primaryInk }]}>
                     {formatCents(product.salePriceCents)}
                 </Text>
+                {hasDiscount ? (
+                    <Text style={[styles.promotion, { color: colors.success }]}>
+                        Promoção:{" "}
+                        {quantityDiscountLabel(
+                            product.discountQuantity as number,
+                            product.discountPriceCents as number,
+                            product.unit,
+                        )}
+                    </Text>
+                ) : null}
             </View>
 
             <Text style={[styles.arrow, { color: colors.textMuted }]}>›</Text>
@@ -134,6 +160,11 @@ const styles = StyleSheet.create({
         lineHeight: 20,
     },
     price: {
+        fontSize: 14,
+        lineHeight: 18,
+        fontWeight: "700",
+    },
+    promotion: {
         fontSize: 14,
         lineHeight: 18,
         fontWeight: "700",

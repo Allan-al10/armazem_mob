@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { validateQuantityDiscount } from "../src/lib/discount";
 import { isValidQuantityForUnit, isValidStockLevel } from "../src/lib/quantity";
 import { normalizeForSearch, normalizeSpaces } from "../src/lib/validation";
 import { mutation, query } from "./_generated/server";
@@ -54,6 +55,10 @@ export const registerEntry = mutation({
         boxTotalCostCents: v.number(),
         unitCostCents: v.number(),
         salePriceCents: v.number(),
+        // Omitir os dois campos preserva o desconto atual do produto.
+        // Enviar 0 nos dois remove o desconto.
+        discountQuantity: v.optional(v.number()),
+        discountPriceCents: v.optional(v.number()),
         arrivedAt: v.number(),
         supplier: v.optional(v.string()),
     },
@@ -109,10 +114,40 @@ export const registerEntry = mutation({
             );
         }
 
+        const salePriceCents = Math.round(args.salePriceCents);
+        const hasDiscountArgs =
+            args.discountQuantity !== undefined || args.discountPriceCents !== undefined;
+        if (
+            hasDiscountArgs &&
+            (args.discountQuantity === undefined || args.discountPriceCents === undefined)
+        ) {
+            throw new ConvexError(
+                "Preencha a quantidade e o preço do desconto, ou deixe os dois em branco.",
+            );
+        }
+
+        const rawDiscountQuantity = hasDiscountArgs
+            ? args.discountQuantity ?? 0
+            : product?.discountQuantity ?? 0;
+        const discountQuantity = Math.round(rawDiscountQuantity * 1000) / 1000;
+        const discountPriceCents = Math.round(
+            hasDiscountArgs
+                ? args.discountPriceCents ?? 0
+                : product?.discountPriceCents ?? 0,
+        );
+        const discountValidation = validateQuantityDiscount({
+            discountQuantity: rawDiscountQuantity,
+            discountPriceCents,
+            salePriceCents,
+            unit,
+        });
+        if (discountValidation.message) {
+            throw new ConvexError(discountValidation.message);
+        }
+
         const quantity = Math.round(args.quantity * 1000) / 1000;
         const boxTotalCostCents = Math.round(args.boxTotalCostCents);
         const unitCostCents = Math.round(args.unitCostCents);
-        const salePriceCents = Math.round(args.salePriceCents);
         const supplier = args.supplier ? normalizeSpaces(args.supplier) : undefined;
         if (supplier !== undefined && supplier.length > 80) {
             throw new ConvexError("O nome do fornecedor está muito comprido. Use até 80 letras.");
@@ -133,6 +168,8 @@ export const registerEntry = mutation({
                       salePriceCents,
                       lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
                       active: true,
+                      discountQuantity,
+                      discountPriceCents,
                   })
                 : product._id;
 
@@ -143,6 +180,8 @@ export const registerEntry = mutation({
                 salePriceCents,
                 // Uma entrada reativa o produto que estava desativado.
                 active: true,
+                discountQuantity,
+                discountPriceCents,
             });
         }
 

@@ -9,11 +9,18 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MoneyInput } from "@/components/MoneyInput";
+import { QuantityDiscountFields } from "@/components/QuantityDiscountFields";
 import { Screen } from "@/components/Screen";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { TextField } from "@/components/TextField";
 import { api, type Doc, type Id } from "@/lib/api";
 import { formatDateBR } from "@/lib/date";
+import {
+    calculateLinePricing,
+    hasQuantityDiscount,
+    quantityDiscountLabel,
+    validateQuantityDiscount,
+} from "@/lib/discount";
 import { friendlyError } from "@/lib/errors";
 import { fieldHelp } from "@/lib/help";
 import { formatCents } from "@/lib/money";
@@ -39,6 +46,20 @@ function PriceAndThresholdForm({ product }: { product: ProductRecord }) {
     );
     const [saleError, setSaleError] = useState<string | null>(null);
     const [thresholdError, setThresholdError] = useState<string | null>(null);
+    const [discountQuantityText, setDiscountQuantityText] = useState(() =>
+        product.discountQuantity && product.discountQuantity > 0
+            ? formatQuantity(product.discountQuantity)
+            : "",
+    );
+    const [discountPriceCents, setDiscountPriceCents] = useState(
+        product.discountPriceCents ?? 0,
+    );
+    const [discountQuantityError, setDiscountQuantityError] = useState<
+        string | null
+    >(null);
+    const [discountPriceError, setDiscountPriceError] = useState<string | null>(
+        null,
+    );
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -48,12 +69,23 @@ function PriceAndThresholdForm({ product }: { product: ProductRecord }) {
         setConfirmBelowCost(false);
         setError(null);
         setSaving(true);
+        const hasDiscountInput =
+            discountQuantityText.trim() !== "" || discountPriceCents > 0;
+        const discountQuantity = hasDiscountInput
+            ? parseQuantity(discountQuantityText)
+            : 0;
         try {
             await update({
                 productId: product._id,
                 salePriceCents,
                 lowStockThreshold: parseQuantity(thresholdText),
                 active: product.active,
+                // Só envia os campos novos quando há desconto configurado.
+                // Mantém a compatibilidade com deployments que ainda não têm
+                // a funcionalidade de desconto.
+                ...(hasDiscountInput
+                    ? { discountQuantity, discountPriceCents }
+                    : {}),
             });
             setSaved(true);
         } catch (err) {
@@ -72,10 +104,28 @@ function PriceAndThresholdForm({ product }: { product: ProductRecord }) {
                 : "Digite um número inteiro."
             : null;
 
+        const hasDiscountInput =
+            discountQuantityText.trim() !== "" || discountPriceCents > 0;
+        const discountValidation = hasDiscountInput
+            ? validateQuantityDiscount({
+                  discountQuantity: parseQuantity(discountQuantityText),
+                  discountPriceCents,
+                  salePriceCents,
+                  unit: product.unit,
+              })
+            : { quantityError: null, priceError: null, message: null };
+
         setSaleError(nextSaleError);
         setThresholdError(nextThresholdError);
+        setDiscountQuantityError(discountValidation.quantityError);
+        setDiscountPriceError(discountValidation.priceError);
         setSaved(false);
-        if (nextSaleError || nextThresholdError) {
+        if (
+            nextSaleError ||
+            nextThresholdError ||
+            discountValidation.quantityError ||
+            discountValidation.priceError
+        ) {
             return;
         }
 
@@ -116,6 +166,25 @@ function PriceAndThresholdForm({ product }: { product: ProductRecord }) {
                 placeholder={product.unit === "kg" ? "Ex.: 2,5" : "Ex.: 5"}
                 keyboardType={product.unit === "kg" ? "decimal-pad" : "number-pad"}
                 maxLength={8}
+            />
+
+            <QuantityDiscountFields
+                unit={product.unit}
+                salePriceCents={salePriceCents}
+                quantityText={discountQuantityText}
+                priceCents={discountPriceCents}
+                onChangeQuantityText={(text) => {
+                    setDiscountQuantityText(text);
+                    setDiscountQuantityError(null);
+                    setSaved(false);
+                }}
+                onChangePriceCents={(cents) => {
+                    setDiscountPriceCents(cents);
+                    setDiscountPriceError(null);
+                    setSaved(false);
+                }}
+                quantityError={discountQuantityError}
+                priceError={discountPriceError}
             />
 
             <ErrorBanner message={error} />
@@ -517,6 +586,18 @@ export default function ProductDetailScreen() {
     }
 
     const lowStock = product.stockQty <= product.lowStockThreshold;
+    const discountQuantity = product.discountQuantity ?? 0;
+    const discountPriceCents = product.discountPriceCents ?? 0;
+    const discountPricing = calculateLinePricing({
+        quantity: discountQuantity,
+        unitPriceCents: product.salePriceCents,
+        tablePriceCents: product.salePriceCents,
+        discountQuantity,
+        discountPriceCents,
+    });
+    const hasDiscount =
+        hasQuantityDiscount(discountQuantity, discountPriceCents) &&
+        discountPricing.appliedDiscount !== null;
 
     const handleDelete = async () => {
         setDeleting(true);
@@ -580,6 +661,20 @@ export default function ProductDetailScreen() {
                                     product.unit,
                                 )}
                             </Text>
+                            {hasDiscount ? (
+                                <Text
+                                    style={[styles.summaryRow, { color: colors.success }]}
+                                >
+                                    Desconto:{" "}
+                                    {quantityDiscountLabel(
+                                        discountQuantity,
+                                        discountPriceCents,
+                                        product.unit,
+                                    )}
+                                    . Economia de{" "}
+                                    {formatCents(discountPricing.savingsCents)}.
+                                </Text>
+                            ) : null}
                         </View>
                     </View>
                 </View>
@@ -632,7 +727,7 @@ export default function ProductDetailScreen() {
                 </View>
 
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    Preço e aviso
+                    Preço, desconto e aviso
                 </Text>
                 <PriceAndThresholdForm product={product} />
 

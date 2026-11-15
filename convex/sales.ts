@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { calculateLinePricing } from "../src/lib/discount";
 import { formatQuantityWithUnit, isValidQuantityForUnit } from "../src/lib/quantity";
 import {
     calculateItemCostCents,
@@ -44,6 +45,8 @@ const saleItemValidator = v.object({
     unitPriceCents: v.number(),
     unitCostCents: v.number(),
     subtotalCents: v.number(),
+    discountQuantity: v.optional(v.number()),
+    discountPriceCents: v.optional(v.number()),
 });
 
 const reportItemValidator = v.object({
@@ -57,6 +60,8 @@ const reportItemValidator = v.object({
     unitPriceCents: v.number(),
     unitCostCents: v.number(),
     subtotalCents: v.number(),
+    discountQuantity: v.optional(v.number()),
+    discountPriceCents: v.optional(v.number()),
     costCents: v.number(),
 });
 
@@ -316,6 +321,8 @@ export const create = mutation({
             unitPriceCents: number;
             unitCostCents: number;
             subtotalCents: number;
+            discountQuantity?: number;
+            discountPriceCents?: number;
             stockQty: number;
         }[] = [];
 
@@ -355,7 +362,16 @@ export const create = mutation({
                 throw new ConvexError(`Confira o preço de ${product.name}.`);
             }
 
-            const subtotalCents = Math.round(quantity * unitPriceCents);
+            // O servidor recalcula o desconto a partir da regra atual do produto.
+            // Se o preço foi alterado na venda, a promoção não se aplica.
+            const pricing = calculateLinePricing({
+                quantity,
+                unitPriceCents,
+                tablePriceCents: product.salePriceCents,
+                discountQuantity: product.discountQuantity,
+                discountPriceCents: product.discountPriceCents,
+            });
+            const subtotalCents = pricing.subtotalCents;
             if (!Number.isFinite(subtotalCents) || subtotalCents < 0) {
                 throw new ConvexError(`Confira o valor de ${product.name}.`);
             }
@@ -368,6 +384,12 @@ export const create = mutation({
                 unitPriceCents,
                 unitCostCents: product.lastUnitCostCents,
                 subtotalCents,
+                ...(pricing.appliedDiscount
+                    ? {
+                          discountQuantity: pricing.appliedDiscount.quantity,
+                          discountPriceCents: pricing.appliedDiscount.priceCents,
+                      }
+                    : {}),
                 stockQty: product.stockQty,
             });
         }
@@ -405,6 +427,13 @@ export const create = mutation({
                 unitPriceCents: line.unitPriceCents,
                 unitCostCents: line.unitCostCents,
                 subtotalCents: line.subtotalCents,
+                ...(line.discountQuantity !== undefined &&
+                line.discountPriceCents !== undefined
+                    ? {
+                          discountQuantity: line.discountQuantity,
+                          discountPriceCents: line.discountPriceCents,
+                      }
+                    : {}),
             });
 
             const newStockQty = Math.max(0, roundQuantity(line.stockQty - line.quantity));

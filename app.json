@@ -8,7 +8,11 @@
     "scheme": "estoquefacil",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.allan.estoquefacil",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.allan.estoquefacil",
@@ -48,7 +52,9 @@
           "color": "#1B5FA6",
           "defaultChannel": "credit-reminders"
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

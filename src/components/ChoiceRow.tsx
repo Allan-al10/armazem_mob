@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     },
     choice: {
         minHeight: theme.touch.min,
-        flexGrow: 1,
+        flex: 1,
         flexBasis: 0,
         minWidth: 82,
         paddingHorizontal: theme.spacing.md,

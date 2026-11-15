@@ -1,4 +1,5 @@
 import { formatDateBR, formatDateTimeBR } from "./date";
+import { hasQuantityDiscount } from "./discount";
 import { formatCents } from "./money";
 import { formatQuantityWithUnit } from "./quantity";
 import { formatCnpj, formatPhone, onlyDigits } from "./validation";
@@ -33,6 +34,52 @@ export function formatSaleNumber(number: number): string {
 
 export function paymentMethodLabel(method: PaymentMethod): string {
     return paymentMethodLabels[method];
+}
+
+/** Indica se o item realmente recebeu o desconto por quantidade. */
+export function saleItemHasQuantityDiscount(
+    item: Pick<
+        Doc<"saleItems">,
+        | "quantity"
+        | "unitPriceCents"
+        | "subtotalCents"
+        | "discountQuantity"
+        | "discountPriceCents"
+    >,
+): boolean {
+    if (
+        !hasQuantityDiscount(item.discountQuantity, item.discountPriceCents) ||
+        item.discountQuantity === undefined ||
+        item.discountPriceCents === undefined
+    ) {
+        return false;
+    }
+    return item.subtotalCents < Math.round(item.quantity * item.unitPriceCents);
+}
+
+/** Ex.: "4 unidades por R$ 10,00". Retorna null quando não houve desconto. */
+export function saleItemPromotionLabel(
+    item: Pick<
+        Doc<"saleItems">,
+        | "quantity"
+        | "unit"
+        | "unitPriceCents"
+        | "subtotalCents"
+        | "discountQuantity"
+        | "discountPriceCents"
+    >,
+): string | null {
+    if (
+        !saleItemHasQuantityDiscount(item) ||
+        item.discountQuantity === undefined ||
+        item.discountPriceCents === undefined
+    ) {
+        return null;
+    }
+    return `${formatQuantityWithUnit(
+        item.discountQuantity,
+        item.unit,
+    )} por ${formatCents(item.discountPriceCents)}`;
 }
 
 /** Telefone com o código do Brasil para links do WhatsApp. */
@@ -78,11 +125,19 @@ export function buildSaleNoteText({ store, sale, items, credit }: SaleNoteData):
 
     for (const item of items) {
         lines.push(`• ${item.productName}`);
-        lines.push(
-            `  ${formatQuantityWithUnit(item.quantity, item.unit)} × ${formatCents(
-                item.unitPriceCents,
-            )} = ${formatCents(item.subtotalCents)}`,
-        );
+        const promotion = saleItemPromotionLabel(item);
+        if (promotion) {
+            lines.push(
+                `  ${formatQuantityWithUnit(item.quantity, item.unit)} — Promoção: ${promotion}`,
+            );
+            lines.push(`  Subtotal: ${formatCents(item.subtotalCents)}`);
+        } else {
+            lines.push(
+                `  ${formatQuantityWithUnit(item.quantity, item.unit)} × ${formatCents(
+                    item.unitPriceCents,
+                )} = ${formatCents(item.subtotalCents)}`,
+            );
+        }
     }
 
     lines.push("");
@@ -124,18 +179,22 @@ export function buildSaleNoteHtml({ store, sale, items, credit }: SaleNoteData):
             : "";
 
     const itemRows = items
-        .map(
-            (item) => `
+        .map((item) => {
+            const promotion = saleItemPromotionLabel(item);
+            const priceDetail = promotion
+                ? `${formatQuantityWithUnit(item.quantity, item.unit)} — Promoção: ${promotion}`
+                : `${formatQuantityWithUnit(item.quantity, item.unit)} × ${formatCents(
+                      item.unitPriceCents,
+                  )}`;
+            return `
                 <tr>
                     <td>
                         <strong>${escapeHtml(item.productName)}</strong><br />
-                        <span class="muted">${escapeHtml(
-                            formatQuantityWithUnit(item.quantity, item.unit),
-                        )} × ${escapeHtml(formatCents(item.unitPriceCents))}</span>
+                        <span class="muted">${escapeHtml(priceDetail)}</span>
                     </td>
                     <td class="right">${escapeHtml(formatCents(item.subtotalCents))}</td>
-                </tr>`,
-        )
+                </tr>`;
+        })
         .join("");
 
     return `<!DOCTYPE html>

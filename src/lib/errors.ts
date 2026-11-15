@@ -20,7 +20,7 @@ function extractMessage(error: unknown): string {
 
 const AUTH_MESSAGES: { needles: string[]; message: string }[] = [
     {
-        needles: ["invalid credentials", "invalid password", "invalid secret"],
+        needles: ["invalid credentials", "invalid password", "invalid secret", "invalidsecret"],
         message: "E-mail ou senha incorretos. Confira e tente de novo.",
     },
     {

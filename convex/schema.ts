@@ -60,6 +60,10 @@ export default defineSchema({
         salePriceCents: v.number(),
         lowStockThreshold: v.number(),
         active: v.boolean(),
+        // Desconto por quantidade. Ex.: 4 unidades por R$ 10,00.
+        // Campos ausentes ou zerados significam "sem desconto".
+        discountQuantity: v.optional(v.number()),
+        discountPriceCents: v.optional(v.number()),
     })
         .index("by_store", ["storeId"])
         .index("by_store_and_nameQuery", ["storeId", "nameQuery"]),
@@ -104,6 +108,9 @@ export default defineSchema({
         unitPriceCents: v.number(),
         unitCostCents: v.number(),
         subtotalCents: v.number(),
+        // Snapshot do desconto por quantidade aplicado nesta venda.
+        discountQuantity: v.optional(v.number()),
+        discountPriceCents: v.optional(v.number()),
     })
         .index("by_sale", ["saleId"]),
 

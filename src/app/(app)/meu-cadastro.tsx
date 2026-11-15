@@ -83,6 +83,7 @@ export default function MyRegistrationScreen() {
                 <StoreForm
                     initial={store}
                     submitLabel="Salvar Alterações"
+                    summaryTitle="Confira antes de salvar:"
                     onSubmit={handleUpdate}
                 />
             </Screen>

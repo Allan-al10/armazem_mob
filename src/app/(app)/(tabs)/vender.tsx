@@ -24,14 +24,15 @@ import { TextField } from "@/components/TextField";
 import { TutorialModal } from "@/components/TutorialModal";
 import { api, type Id } from "@/lib/api";
 import { addDays, formatDateBR, startOfDay } from "@/lib/date";
+import {
+    calculateLinePricing,
+    hasQuantityDiscount,
+    quantityDiscountLabel,
+} from "@/lib/discount";
 import { friendlyError } from "@/lib/errors";
 import { fieldHelp } from "@/lib/help";
 import { useTutorial } from "@/lib/useTutorial";
-import {
-    calculateChangeCents,
-    calculateTotalCents,
-    formatCents,
-} from "@/lib/money";
+import { calculateChangeCents, formatCents } from "@/lib/money";
 import {
     formatQuantityWithUnit,
     isValidQuantityForUnit,
@@ -132,7 +133,23 @@ export default function SellScreen() {
     const productsList = products ?? [];
     const customersList = customers ?? [];
 
-    const totalCents = useMemo(() => calculateTotalCents(cart), [cart]);
+    const totalCents = useMemo(() => {
+        const list = products ?? [];
+        return cart.reduce((total, item) => {
+            const product = list.find((entry) => entry._id === item.productId);
+            return (
+                total +
+                calculateLinePricing({
+                    quantity: item.quantity,
+                    unitPriceCents: item.unitPriceCents,
+                    tablePriceCents:
+                        product?.salePriceCents ?? item.tablePriceCents,
+                    discountQuantity: product?.discountQuantity,
+                    discountPriceCents: product?.discountPriceCents,
+                }).subtotalCents
+            );
+        }, 0);
+    }, [cart, products]);
     const changeCents = calculateChangeCents(cashReceivedCents, totalCents);
     const cashInsufficient =
         paymentMethod === "cash" && cashReceivedCents > 0 && cashReceivedCents < totalCents;
@@ -631,7 +648,18 @@ export default function SellScreen() {
                                 )}. Estoque: ${formatQuantityWithUnit(
                                     product.stockQty,
                                     product.unit,
-                                )}.${inCart ? ` No carrinho: ${formatQuantityWithUnit(inCart.quantity, product.unit)}.` : ""}`}
+                                )}.${
+                                    hasQuantityDiscount(
+                                        product.discountQuantity,
+                                        product.discountPriceCents,
+                                    )
+                                        ? ` Promoção: ${quantityDiscountLabel(
+                                              product.discountQuantity as number,
+                                              product.discountPriceCents as number,
+                                              product.unit,
+                                          )}.`
+                                        : ""
+                                }${inCart ? ` No carrinho: ${formatQuantityWithUnit(inCart.quantity, product.unit)}.` : ""}`}
                                 accessibilityHint={
                                     outOfStock
                                         ? "Produto sem estoque"
@@ -653,6 +681,19 @@ export default function SellScreen() {
                                         {formatCents(product.salePriceCents)} • Estoque:{" "}
                                         {formatQuantityWithUnit(product.stockQty, product.unit)}
                                     </Text>
+                                    {hasQuantityDiscount(
+                                        product.discountQuantity,
+                                        product.discountPriceCents,
+                                    ) ? (
+                                        <Text style={styles.productPromo}>
+                                            Promoção:{" "}
+                                            {quantityDiscountLabel(
+                                                product.discountQuantity as number,
+                                                product.discountPriceCents as number,
+                                                product.unit,
+                                            )}
+                                        </Text>
+                                    ) : null}
                                     {inCart ? (
                                         <Text style={styles.productInCart}>
                                             No carrinho:{" "}
@@ -696,7 +737,19 @@ export default function SellScreen() {
                     {cart.map((item) => {
                         const product = findProduct(item.productId);
                         const stock = product?.stockQty ?? item.quantity;
-                        const subtotal = Math.round(item.quantity * item.unitPriceCents);
+                        const pricing = calculateLinePricing({
+                            quantity: item.quantity,
+                            unitPriceCents: item.unitPriceCents,
+                            tablePriceCents:
+                                product?.salePriceCents ?? item.tablePriceCents,
+                            discountQuantity: product?.discountQuantity,
+                            discountPriceCents: product?.discountPriceCents,
+                        });
+                        const subtotal = pricing.subtotalCents;
+                        const productHasDiscount = hasQuantityDiscount(
+                            product?.discountQuantity,
+                            product?.discountPriceCents,
+                        );
                         const canIncrease = item.quantity < stock - 1e-9;
                         const canDecrease = item.quantity > minimumQuantity(item.unit) + 1e-9;
                         return (
@@ -711,6 +764,24 @@ export default function SellScreen() {
                                         {item.unitPriceCents !== item.tablePriceCents ? (
                                             <Text style={styles.priceChanged}>
                                                 Preço de tabela: {formatCents(item.tablePriceCents)}
+                                            </Text>
+                                        ) : null}
+                                        {pricing.appliedDiscount ? (
+                                            <Text style={styles.discountApplied}>
+                                                Promoção:{" "}
+                                                {quantityDiscountLabel(
+                                                    pricing.appliedDiscount.quantity,
+                                                    pricing.appliedDiscount.priceCents,
+                                                    item.unit,
+                                                )}{" "}
+                                                • economia de{" "}
+                                                {formatCents(pricing.savingsCents)}
+                                            </Text>
+                                        ) : productHasDiscount &&
+                                          item.unitPriceCents !== item.tablePriceCents ? (
+                                            <Text style={styles.discountHint}>
+                                                O desconto por quantidade não vale com o
+                                                preço alterado.
                                             </Text>
                                         ) : null}
                                     </View>
@@ -832,17 +903,40 @@ export default function SellScreen() {
 
             <View style={styles.summaryItems}>
                 {cart.map((item) => {
-                    const subtotal = Math.round(item.quantity * item.unitPriceCents);
+                    const product = findProduct(item.productId);
+                    const pricing = calculateLinePricing({
+                        quantity: item.quantity,
+                        unitPriceCents: item.unitPriceCents,
+                        tablePriceCents:
+                            product?.salePriceCents ?? item.tablePriceCents,
+                        discountQuantity: product?.discountQuantity,
+                        discountPriceCents: product?.discountPriceCents,
+                    });
                     return (
                         <View key={item.productId} style={styles.summaryItem}>
                             <View style={styles.summaryItemInfo}>
                                 <Text style={styles.summaryItemName}>{item.name}</Text>
                                 <Text style={styles.summaryItemDetail}>
-                                    {formatQuantityWithUnit(item.quantity, item.unit)} ×{" "}
-                                    {formatCents(item.unitPriceCents)}
+                                    {formatQuantityWithUnit(item.quantity, item.unit)}
+                                    {pricing.appliedDiscount
+                                        ? ""
+                                        : ` × ${formatCents(item.unitPriceCents)}`}
                                 </Text>
+                                {pricing.appliedDiscount ? (
+                                    <Text style={styles.summaryItemPromo}>
+                                        Promoção:{" "}
+                                        {quantityDiscountLabel(
+                                            pricing.appliedDiscount.quantity,
+                                            pricing.appliedDiscount.priceCents,
+                                            item.unit,
+                                        )}{" "}
+                                        • economia de {formatCents(pricing.savingsCents)}
+                                    </Text>
+                                ) : null}
                             </View>
-                            <Text style={styles.summaryItemValue}>{formatCents(subtotal)}</Text>
+                            <Text style={styles.summaryItemValue}>
+                                {formatCents(pricing.subtotalCents)}
+                            </Text>
                         </View>
                     );
                 })}
@@ -1187,6 +1281,12 @@ const styles = StyleSheet.create({
         lineHeight: theme.lineHeight.small,
         color: theme.colors.textMuted,
     },
+    productPromo: {
+        fontSize: theme.font.small,
+        lineHeight: theme.lineHeight.small,
+        fontWeight: "700",
+        color: theme.colors.success,
+    },
     productInCart: {
         fontSize: theme.font.small,
         lineHeight: theme.lineHeight.small,
@@ -1263,6 +1363,17 @@ const styles = StyleSheet.create({
         lineHeight: theme.lineHeight.small,
         color: theme.colors.warning,
         fontWeight: "700",
+    },
+    discountApplied: {
+        fontSize: theme.font.small,
+        lineHeight: theme.lineHeight.small,
+        color: theme.colors.success,
+        fontWeight: "700",
+    },
+    discountHint: {
+        fontSize: theme.font.small,
+        lineHeight: theme.lineHeight.small,
+        color: theme.colors.textMuted,
     },
     cartSubtotal: {
         fontSize: theme.font.bodyLarge,
@@ -1442,6 +1553,12 @@ const styles = StyleSheet.create({
         fontSize: theme.font.small,
         lineHeight: theme.lineHeight.small,
         color: theme.colors.textMuted,
+    },
+    summaryItemPromo: {
+        fontSize: theme.font.small,
+        lineHeight: theme.lineHeight.small,
+        color: theme.colors.success,
+        fontWeight: "700",
     },
     summaryItemValue: {
         fontSize: theme.font.body,
