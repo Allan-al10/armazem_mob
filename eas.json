@@ -13,9 +13,11 @@
       "env": {
         "EXPO_PUBLIC_CONVEX_URL": "https://dynamic-swan-561.convex.cloud",
         "EXPO_PUBLIC_CONVEX_SITE_URL": "https://dynamic-swan-561.convex.site"
-      }
+      },
+      "channel": "development"
     },
     "preview": {
+      "autoIncrement": true,
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -23,7 +25,8 @@
       "env": {
         "EXPO_PUBLIC_CONVEX_URL": "https://dynamic-swan-561.convex.cloud",
         "EXPO_PUBLIC_CONVEX_SITE_URL": "https://dynamic-swan-561.convex.site"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -33,7 +36,8 @@
       "env": {
         "EXPO_PUBLIC_CONVEX_URL": "https://dynamic-swan-561.convex.cloud",
         "EXPO_PUBLIC_CONVEX_SITE_URL": "https://dynamic-swan-561.convex.site"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {

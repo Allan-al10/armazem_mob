@@ -15,6 +15,7 @@ export type ProductCardData = {
     unit: ProductUnit;
     salePriceCents: number;
     lowStockThreshold: number;
+    active?: boolean;
     discountQuantity?: number;
     discountPriceCents?: number;
 };
@@ -27,7 +28,8 @@ export function ProductCard({
     onPress: () => void;
 }) {
     const { colors } = useAppTheme();
-    const low = product.stockQty <= product.lowStockThreshold;
+    const inactive = product.active === false;
+    const low = !inactive && product.stockQty <= product.lowStockThreshold;
     const hasDiscount = hasQuantityDiscount(
         product.discountQuantity,
         product.discountPriceCents,
@@ -48,13 +50,18 @@ export function ProductCard({
                           product.unit,
                       )}.`
                     : ""
-            }${low ? " Estoque baixo." : ""}`}
-            accessibilityHint="Toque para ver e editar o produto"
+            }${inactive ? " Desativado." : low ? " Estoque baixo." : ""}`}
+            accessibilityHint={
+                inactive
+                    ? "Toque para ver o produto e reativar"
+                    : "Toque para ver e editar o produto"
+            }
             style={({ pressed }) => [
                 styles.card,
                 {
                     backgroundColor: colors.card,
                     borderColor: low ? colors.danger : colors.border,
+                    opacity: inactive ? 0.75 : 1,
                 },
                 pressed ? styles.pressed : null,
             ]}
@@ -75,7 +82,13 @@ export function ProductCard({
                     <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
                         {product.name}
                     </Text>
-                    {low ? (
+                    {inactive ? (
+                        <View style={[styles.badge, { backgroundColor: colors.surfaceStrong }]}>
+                            <Text style={[styles.badgeText, { color: colors.textMuted }]}>
+                                Desativado
+                            </Text>
+                        </View>
+                    ) : low ? (
                         <View style={[styles.badge, { backgroundColor: colors.danger }]}>
                             <Text style={styles.badgeText}>⚠ Baixo</Text>
                         </View>

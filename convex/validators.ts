@@ -17,12 +17,14 @@ export const productUnitValidator = v.union(
 
 /**
  * Tipos de movimento de estoque.
- * `entrada` soma, `saida` subtrai, `ajuste` corrige e `cancelamento` devolve itens de uma venda.
+ * `entrada` soma, `saida` subtrai, `ajuste` corrige, `perda` registra uma baixa
+ * e `cancelamento` devolve itens de uma venda.
  */
 export const stockMovementTypeValidator = v.union(
     v.literal("entrada"),
     v.literal("saida"),
     v.literal("ajuste"),
+    v.literal("perda"),
     v.literal("cancelamento"),
 );
 

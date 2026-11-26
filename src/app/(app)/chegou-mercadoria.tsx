@@ -63,7 +63,7 @@ const MODE_OPTIONS = [
 ] as const;
 
 export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
-    const products = useQuery(api.products.list);
+    const products = useQuery(api.products.list, {});
     const registerEntry = useMutation(api.stock.registerEntry);
     const tutorial = useTutorial("chegou-mercadoria");
 

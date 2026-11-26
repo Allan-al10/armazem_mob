@@ -27,7 +27,9 @@ describe("createOrUpdateAuthUser", () => {
             email: "maria@example.com",
             name: "Maria Souza",
             phone: "11999999999",
+            inactiveDays: 0,
         });
+        expect(user?.lastActiveAt).toEqual(expect.any(Number));
         expect(user?.emailVerificationTime).toBeUndefined();
     });
 
@@ -201,5 +203,100 @@ describe("createOrUpdateAuthUser", () => {
             image: "https://example.com/nova.png",
             phone: "11999999999",
         });
+    });
+});
+
+describe("ciclo de vida da conta no login", () => {
+    test("registra atividade e reativa uma conta desativada", async () => {
+        const t = convexTest(schema, modules);
+        const userId = await t.run(async (ctx) =>
+            ctx.db.insert("users", {
+                name: "Maria Souza",
+                email: "maria@example.com",
+                phone: "11999999999",
+                lastActiveAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
+                inactiveDays: 3,
+                deactivatedAt: Date.now() - 24 * 60 * 60 * 1000,
+            }),
+        );
+
+        const before = Date.now();
+        const returnedId = await t.run(async (ctx) =>
+            createOrUpdateAuthUser(ctx, {
+                existingUserId: userId,
+                providerId: "password",
+                profile: { email: "maria@example.com" },
+            }),
+        );
+        const after = Date.now();
+
+        expect(returnedId).toBe(userId);
+
+        const user = await t.run(async (ctx) => ctx.db.get(userId));
+        expect(user?.deactivatedAt).toBeUndefined();
+        expect(user?.inactiveDays).toBe(0);
+        expect(user?.lastActiveAt).toBeGreaterThanOrEqual(before);
+        expect(user?.lastActiveAt).toBeLessThanOrEqual(after);
+    });
+
+    test("bloqueia o login de conta em exclusão definitiva", async () => {
+        const t = convexTest(schema, modules);
+        const userId = await t.run(async (ctx) =>
+            ctx.db.insert("users", {
+                name: "Maria Souza",
+                email: "maria@example.com",
+                purgeStartedAt: Date.now() - 24 * 60 * 60 * 1000,
+            }),
+        );
+
+        await expect(
+            t.run(async (ctx) =>
+                createOrUpdateAuthUser(ctx, {
+                    existingUserId: userId,
+                    providerId: "password",
+                    profile: { email: "maria@example.com" },
+                }),
+            ),
+        ).rejects.toThrow(
+            "Esta conta foi encerrada por inatividade. Crie uma nova conta para continuar.",
+        );
+    });
+
+    test("Google verificado reativa a conta desativada ao vincular", async () => {
+        const t = convexTest(schema, modules);
+        const userId = await t.run(async (ctx) => {
+            const id = await ctx.db.insert("users", {
+                name: "Maria Souza",
+                email: "maria@example.com",
+                lastActiveAt: Date.now() - 5 * 24 * 60 * 60 * 1000,
+                inactiveDays: 5,
+                deactivatedAt: Date.now() - 2 * 24 * 60 * 60 * 1000,
+            });
+            await ctx.db.insert("authAccounts", {
+                userId: id,
+                provider: "password",
+                providerAccountId: "maria@example.com",
+            });
+            return id;
+        });
+
+        const returnedId = await t.run(async (ctx) =>
+            createOrUpdateAuthUser(ctx, {
+                existingUserId: null,
+                providerId: "google",
+                profile: {
+                    email: "maria@example.com",
+                    name: "Maria Souza",
+                    emailVerified: true,
+                },
+            }),
+        );
+
+        expect(returnedId).toBe(userId);
+
+        const user = await t.run(async (ctx) => ctx.db.get(userId));
+        expect(user?.deactivatedAt).toBeUndefined();
+        expect(user?.inactiveDays).toBe(0);
+        expect(user?.lastActiveAt).toEqual(expect.any(Number));
     });
 });

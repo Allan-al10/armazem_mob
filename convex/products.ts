@@ -22,11 +22,11 @@ const productValidator = v.object({
     discountPriceCents: v.optional(v.number()),
 });
 
-/** Lista todos os produtos da loja em ordem alfabética. */
+/** Lista os produtos da loja em ordem alfabética. */
 export const list = query({
-    args: {},
+    args: { includeInactive: v.optional(v.boolean()) },
     returns: v.array(productValidator),
-    handler: async (ctx) => {
+    handler: async (ctx, args) => {
         const store = await requireStore(ctx);
 
         const products = await ctx.db
@@ -35,7 +35,10 @@ export const list = query({
             .collect();
 
         return products
-            .filter((product) => product.active)
+            .filter(
+                (product) =>
+                    args.includeInactive === true || product.active,
+            )
             .sort((a, b) => {
                 if (a.nameQuery === b.nameQuery) return a._creationTime - b._creationTime;
                 return a.nameQuery < b.nameQuery ? -1 : 1;
@@ -150,6 +153,23 @@ export const remove = mutation({
         }
 
         await ctx.db.patch(product._id, { active: false });
+        return null;
+    },
+});
+
+/** Volta a mostrar o produto nas vendas e entradas de mercadoria. */
+export const reactivate = mutation({
+    args: { productId: v.id("products") },
+    returns: v.null(),
+    handler: async (ctx, args) => {
+        const store = await requireStore(ctx);
+
+        const product = await ctx.db.get(args.productId);
+        if (product === null || product.storeId !== store._id) {
+            throw new ConvexError("Produto não encontrado.");
+        }
+
+        await ctx.db.patch(product._id, { active: true });
         return null;
     },
 });

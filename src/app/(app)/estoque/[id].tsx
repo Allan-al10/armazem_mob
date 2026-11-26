@@ -27,6 +27,7 @@ import { formatCents } from "@/lib/money";
 import {
     formatQuantity,
     formatQuantityWithUnit,
+    isValidQuantityForUnit,
     isValidStockLevel,
     parseQuantity,
     unitLabels,
@@ -216,10 +217,9 @@ function PriceAndThresholdForm({ product }: { product: ProductRecord }) {
     );
 }
 
-type AdjustReason = "perda" | "contagem" | "outro";
+type AdjustReason = "contagem" | "outro";
 
-const REASON_OPTIONS = [
-    { value: "perda", label: "Perda ou quebra" },
+const ADJUST_REASON_OPTIONS = [
     { value: "contagem", label: "Contagem" },
     { value: "outro", label: "Outro motivo" },
 ] as const;
@@ -229,7 +229,7 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
     const { colors } = useAppTheme();
     const [open, setOpen] = useState(false);
     const [quantityText, setQuantityText] = useState("");
-    const [reason, setReason] = useState<AdjustReason>("perda");
+    const [reason, setReason] = useState<AdjustReason>("contagem");
     const [otherReason, setOtherReason] = useState("");
     const [reasonError, setReasonError] = useState<string | null>(null);
     const [quantityError, setQuantityError] = useState<string | null>(null);
@@ -242,7 +242,7 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
         setQuantityText(
             initialQuantity === undefined ? "" : formatQuantity(initialQuantity),
         );
-        setReason("perda");
+        setReason("contagem");
         setOtherReason("");
         setQuantityError(null);
         setReasonError(null);
@@ -291,11 +291,9 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
         }
 
         const reasonText =
-            reason === "perda"
-                ? "Perda ou quebra"
-                : reason === "contagem"
-                  ? "Contagem do estoque"
-                  : `Outro: ${normalizeSpaces(otherReason)}`;
+            reason === "contagem"
+                ? "Contagem do estoque"
+                : `Outro: ${normalizeSpaces(otherReason)}`;
 
         setError(null);
         setSaving(true);
@@ -338,7 +336,7 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
                         onPress={() => openForm(previousQuantity)}
                         disabled={product.stockQty <= 0 || open}
                         accessibilityRole="button"
-                        accessibilityLabel="Diminuir quantidade"
+                        accessibilityLabel="Corrigir quantidade para baixo"
                         style={({ pressed }) => [
                             styles.stepperButton,
                             { borderColor: colors.border, backgroundColor: colors.card },
@@ -354,7 +352,7 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
                         onPress={() => openForm(nextQuantity)}
                         disabled={open}
                         accessibilityRole="button"
-                        accessibilityLabel="Aumentar quantidade"
+                        accessibilityLabel="Corrigir quantidade para cima"
                         style={({ pressed }) => [
                             styles.stepperButton,
                             { borderColor: colors.border, backgroundColor: colors.card },
@@ -378,7 +376,7 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
             {!open ? (
                 <BigButton
                     label="Ajustar estoque"
-                    description="Perdas, quebras ou contagem"
+                    description="Corrigir a quantidade contada"
                     onPress={openForm}
                     variant="secondary"
                 />
@@ -423,7 +421,7 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
                     <View style={styles.fieldGroup}>
                         <Text style={styles.fieldLabel}>Motivo</Text>
                         <ChoiceRow
-                            options={REASON_OPTIONS}
+                            options={ADJUST_REASON_OPTIONS}
                             value={reason}
                             onChange={(value) => {
                                 setReason(value);
@@ -456,6 +454,231 @@ function AdjustStockForm({ product }: { product: ProductRecord }) {
                         onPress={handleSubmit}
                         loading={saving}
                         icon="✓"
+                    />
+                    <BigButton
+                        label="Cancelar"
+                        onPress={closeForm}
+                        variant="ghost"
+                        disabled={saving}
+                    />
+                </>
+            )}
+        </View>
+    );
+}
+
+type LossReason = "morreu" | "validade" | "quebrou" | "outro";
+
+const LOSS_REASON_OPTIONS = [
+    { value: "morreu", label: "Planta morreu", icon: "🥀" },
+    { value: "validade", label: "Passou da validade", icon: "📅" },
+    { value: "quebrou", label: "Quebrou", icon: "💥" },
+    { value: "outro", label: "Outro motivo", icon: "✏️" },
+] as const;
+
+const LOSS_REASON_LABELS: Record<LossReason, string> = {
+    morreu: "Planta morreu",
+    validade: "Passou da validade",
+    quebrou: "Quebrou",
+    outro: "Outro motivo",
+};
+
+function RegisterLossForm({ product }: { product: ProductRecord }) {
+    const registerLoss = useMutation(api.stock.registerLoss);
+    const [open, setOpen] = useState(false);
+    const [quantityText, setQuantityText] = useState("");
+    const [reason, setReason] = useState<LossReason>("morreu");
+    const [otherReason, setOtherReason] = useState("");
+    const [note, setNote] = useState("");
+    const [quantityError, setQuantityError] = useState<string | null>(null);
+    const [reasonError, setReasonError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [savedMessage, setSavedMessage] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+
+    const openForm = () => {
+        setOpen(true);
+        setQuantityText("");
+        setReason("morreu");
+        setOtherReason("");
+        setNote("");
+        setQuantityError(null);
+        setReasonError(null);
+        setError(null);
+    };
+
+    const closeForm = () => {
+        setOpen(false);
+        setQuantityError(null);
+        setReasonError(null);
+        setError(null);
+    };
+
+    const quantity = parseQuantity(quantityText);
+    const roundedQuantity = Math.round(quantity * 1000) / 1000;
+    const quantityValid = isValidQuantityForUnit(quantity, product.unit);
+    const exceedsStock = quantityValid && roundedQuantity > product.stockQty;
+    const remaining = quantityValid
+        ? Math.round((product.stockQty - roundedQuantity) * 1000) / 1000
+        : Number.NaN;
+
+    const handleSubmit = async () => {
+        const nextQuantityError = !quantityValid
+            ? product.unit === "kg"
+                ? "Digite a quantidade perdida em quilos. Exemplo: 1,5."
+                : "Digite a quantidade perdida, sem vírgula."
+            : exceedsStock
+              ? "A quantidade perdida não pode ser maior que o estoque atual."
+              : null;
+        const nextReasonError =
+            reason === "outro" && !normalizeSpaces(otherReason)
+                ? "Digite o motivo da baixa."
+                : null;
+
+        setQuantityError(nextQuantityError);
+        setReasonError(nextReasonError);
+        if (nextQuantityError || nextReasonError) {
+            return;
+        }
+
+        const reasonText =
+            reason === "outro"
+                ? `Outro: ${normalizeSpaces(otherReason)}`
+                : LOSS_REASON_LABELS[reason];
+        const noteText = normalizeSpaces(note);
+
+        setError(null);
+        setSaving(true);
+        try {
+            await registerLoss({
+                productId: product._id,
+                quantity: roundedQuantity,
+                reason: reasonText,
+                ...(noteText ? { note: noteText } : {}),
+            });
+            setSavedMessage(
+                `Baixa registrada. Estoque agora: ${formatQuantityWithUnit(
+                    remaining,
+                    product.unit,
+                )}.`,
+            );
+            setOpen(false);
+            setQuantityText("");
+            setOtherReason("");
+            setNote("");
+        } catch (err) {
+            setError(
+                friendlyError(err, "Não foi possível registrar a baixa. Tente de novo."),
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <View style={styles.card}>
+            {savedMessage ? (
+                <Text style={styles.savedText} accessibilityLiveRegion="polite">
+                    ✔ {savedMessage}
+                </Text>
+            ) : null}
+
+            {!open ? (
+                <BigButton
+                    label="Registrar baixa ou perda"
+                    description="Planta morreu, passou da validade ou quebrou"
+                    icon="⚠"
+                    variant="secondary"
+                    onPress={openForm}
+                />
+            ) : (
+                <>
+                    <TextField
+                        label={`Quantidade perdida (${
+                            product.unit === "kg"
+                                ? "kg"
+                                : product.unit === "pacote"
+                                  ? "pacotes"
+                                  : "unidades"
+                        })`}
+                        info={fieldHelp.lossQuantity}
+                        required
+                        value={quantityText}
+                        onChangeText={(text) => {
+                            setQuantityText(text);
+                            setQuantityError(null);
+                            setError(null);
+                        }}
+                        error={quantityError}
+                        placeholder={product.unit === "kg" ? "Ex.: 1,5" : "Ex.: 2"}
+                        keyboardType={product.unit === "kg" ? "decimal-pad" : "number-pad"}
+                        maxLength={8}
+                    />
+
+                    {quantityValid && !exceedsStock ? (
+                        <Text style={styles.hint}>
+                            O estoque vai diminuir{" "}
+                            {formatQuantityWithUnit(roundedQuantity, product.unit)} e ficar com{" "}
+                            {formatQuantityWithUnit(remaining, product.unit)}.
+                        </Text>
+                    ) : null}
+                    {exceedsStock ? (
+                        <Text style={styles.hintDanger}>
+                            Você tem apenas{" "}
+                            {formatQuantityWithUnit(product.stockQty, product.unit)} em estoque.
+                        </Text>
+                    ) : null}
+
+                    <View style={styles.fieldGroup}>
+                        <Text style={styles.fieldLabel}>Motivo da baixa</Text>
+                        <ChoiceRow
+                            options={LOSS_REASON_OPTIONS}
+                            value={reason}
+                            onChange={(value) => {
+                                setReason(value);
+                                setReasonError(null);
+                            }}
+                        />
+                    </View>
+
+                    {reason === "outro" ? (
+                        <TextField
+                            label="Qual foi o motivo?"
+                            info={fieldHelp.lossReason}
+                            required
+                            value={otherReason}
+                            onChangeText={(text) => {
+                                setOtherReason(text);
+                                setReasonError(null);
+                            }}
+                            error={reasonError}
+                            placeholder="Ex.: caiu água e estragou"
+                            autoCapitalize="sentences"
+                            maxLength={80}
+                        />
+                    ) : null}
+
+                    <TextField
+                        label="Observação (opcional)"
+                        info={fieldHelp.lossNote}
+                        value={note}
+                        onChangeText={(text) => {
+                            setNote(text);
+                            setError(null);
+                        }}
+                        placeholder="Ex.: lote da prateleira de baixo"
+                        autoCapitalize="sentences"
+                        maxLength={200}
+                    />
+
+                    <ErrorBanner message={error} />
+
+                    <BigButton
+                        label="Confirmar baixa"
+                        onPress={handleSubmit}
+                        loading={saving}
+                        icon="✓"
+                        variant="danger"
                     />
                     <BigButton
                         label="Cancelar"
@@ -505,12 +728,14 @@ function HistorySection({ productId, unit }: { productId: Id<"products">; unit: 
                         ? "Saída"
                         : movement.type === "cancelamento"
                           ? "Cancelamento"
-                          : "Ajuste",
+                          : movement.type === "perda"
+                            ? "Baixa ou perda"
+                            : "Ajuste",
                 quantityText: `${movement.quantity > 0 ? "+" : "-"}${formatQuantityWithUnit(
                     Math.abs(movement.quantity),
                     unit,
                 )}`,
-                detail: movement.reason ?? "",
+                detail: [movement.reason, movement.note].filter(Boolean).join(" • "),
                 date: formatDateBR(movement.createdAt),
                 when: movement.createdAt,
             })),
@@ -555,9 +780,11 @@ export default function ProductDetailScreen() {
         productId ? { productId: productId as Id<"products"> } : "skip",
     );
     const removeProduct = useMutation(api.products.remove);
+    const reactivateProduct = useMutation(api.products.reactivate);
     const { colors } = useAppTheme();
     const [deleteVisible, setDeleteVisible] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [reactivating, setReactivating] = useState(false);
 
     if (productId === undefined) {
         return (
@@ -608,11 +835,25 @@ export default function ProductDetailScreen() {
             else router.replace("/estoque");
         } catch (error) {
             Alert.alert(
-                "Não foi possível excluir",
+                "Não foi possível desativar",
                 friendlyError(error, "Tente de novo em alguns instantes."),
             );
         } finally {
             setDeleting(false);
+        }
+    };
+
+    const handleReactivate = async () => {
+        setReactivating(true);
+        try {
+            await reactivateProduct({ productId: product._id });
+        } catch (error) {
+            Alert.alert(
+                "Não foi possível reativar",
+                friendlyError(error, "Tente de novo em alguns instantes."),
+            );
+        } finally {
+            setReactivating(false);
         }
     };
 
@@ -679,7 +920,16 @@ export default function ProductDetailScreen() {
                     </View>
                 </View>
 
-                {lowStock ? (
+                {!product.active ? (
+                    <FeedbackBanner
+                        tone="warning"
+                        icon="⏸"
+                        title="Produto desativado"
+                        message="Ele não aparece nas novas vendas nem nas entradas de mercadoria. Toque em Reativar produto para voltar a usar."
+                    />
+                ) : null}
+
+                {lowStock && product.active ? (
                     <FeedbackBanner
                         tone="danger"
                         icon="⚠"
@@ -732,6 +982,11 @@ export default function ProductDetailScreen() {
                 <PriceAndThresholdForm product={product} />
 
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    Baixa ou perda
+                </Text>
+                <RegisterLossForm product={product} />
+
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
                     Ajustar estoque
                 </Text>
                 <AdjustStockForm product={product} />
@@ -742,20 +997,28 @@ export default function ProductDetailScreen() {
                 <HistorySection productId={product._id} unit={product.unit} />
 
                 <BigButton
-                    label="Excluir produto"
-                    description="O histórico de vendas continua guardado"
-                    icon="🗑"
-                    variant="danger"
-                    onPress={() => setDeleteVisible(true)}
+                    label={product.active ? "Desativar produto" : "Reativar produto"}
+                    description={
+                        product.active
+                            ? "O histórico de vendas continua guardado"
+                            : "Voltar a vender e receber este produto"
+                    }
+                    icon={product.active ? "⏸" : "↩"}
+                    variant={product.active ? "danger" : "success"}
+                    loading={product.active ? false : reactivating}
+                    onPress={() => {
+                        if (product.active) setDeleteVisible(true);
+                        else void handleReactivate();
+                    }}
                     style={styles.deleteButton}
                 />
             </Screen>
 
             <ConfirmDialog
                 visible={deleteVisible}
-                title="Excluir produto?"
-                message={`Tem certeza que deseja excluir "${product.name}"? Ele deixa de aparecer para novas vendas e entradas, mas o histórico continua guardado.`}
-                confirmLabel="Sim, excluir"
+                title="Desativar produto?"
+                message={`Tem certeza que deseja desativar "${product.name}"? Ele deixa de aparecer para novas vendas e entradas, mas o histórico continua guardado. Você pode reativar depois.`}
+                confirmLabel="Sim, desativar"
                 cancelLabel="Não, manter"
                 destructive
                 loading={deleting}
@@ -931,6 +1194,12 @@ const styles = StyleSheet.create({
         fontSize: theme.font.small,
         lineHeight: theme.lineHeight.small,
         color: theme.colors.textMuted,
+    },
+    hintDanger: {
+        fontSize: theme.font.small,
+        lineHeight: theme.lineHeight.small,
+        color: theme.colors.danger,
+        fontWeight: "700",
     },
     emptyBox: {
         backgroundColor: theme.colors.surface,

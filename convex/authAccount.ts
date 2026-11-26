@@ -38,18 +38,34 @@ export async function createOrUpdateAuthUser(
     const image =
         typeof profile.image === "string" ? profile.image : undefined;
     const isGoogle = providerId === "google";
+    const now = Date.now();
 
-    // Login em uma conta que já existe: atualiza apenas os dados que o Google
-    // fornece e mantém o mesmo usuário.
+    // Login em uma conta que já existe: registra a atividade e reativa a conta
+    // se ela tinha sido desativada. A exclusão definitiva, depois de 365 dias,
+    // não pode ser desfeita.
     if (existingUserId !== null) {
+        const existingUser = await ctx.db.get(existingUserId);
+        if (existingUser === null) {
+            throw new ConvexError(
+                "Não foi possível encontrar sua conta. Tente entrar de novo.",
+            );
+        }
+        if (existingUser.purgeStartedAt !== undefined) {
+            throw new ConvexError(
+                "Esta conta foi encerrada por inatividade. Crie uma nova conta para continuar.",
+            );
+        }
+
+        const updates: WithoutSystemFields<Doc<"users">> = {
+            lastActiveAt: now,
+            inactiveDays: 0,
+            deactivatedAt: undefined,
+        };
         if (isGoogle) {
-            const updates: WithoutSystemFields<Doc<"users">> = {};
             if (name) updates.name = name;
             if (image) updates.image = image;
-            if (Object.keys(updates).length > 0) {
-                await ctx.db.patch(existingUserId, updates);
-            }
         }
+        await ctx.db.patch(existingUserId, updates);
         return existingUserId;
     }
 
@@ -72,15 +88,22 @@ export async function createOrUpdateAuthUser(
                 existingUsers.length === 1
             ) {
                 const existingUser = existingUsers[0];
-                const updates: WithoutSystemFields<Doc<"users">> = {};
+                if (existingUser.purgeStartedAt !== undefined) {
+                    throw new ConvexError(
+                        "Esta conta foi encerrada por inatividade. Crie uma nova conta para continuar.",
+                    );
+                }
+                const updates: WithoutSystemFields<Doc<"users">> = {
+                    lastActiveAt: now,
+                    inactiveDays: 0,
+                    deactivatedAt: undefined,
+                };
                 if (name) updates.name = name;
                 if (image) updates.image = image;
                 if (!existingUser.emailVerificationTime) {
-                    updates.emailVerificationTime = Date.now();
+                    updates.emailVerificationTime = now;
                 }
-                if (Object.keys(updates).length > 0) {
-                    await ctx.db.patch(existingUser._id, updates);
-                }
+                await ctx.db.patch(existingUser._id, updates);
                 return existingUser._id;
             }
 
@@ -97,8 +120,10 @@ export async function createOrUpdateAuthUser(
     if (name) user.name = name;
     if (phone) user.phone = phone;
     if (image) user.image = image;
+    user.lastActiveAt = now;
+    user.inactiveDays = 0;
     if (isGoogle && profile.emailVerified !== false) {
-        user.emailVerificationTime = Date.now();
+        user.emailVerificationTime = now;
     }
 
     return await ctx.db.insert("users", user);

@@ -31,6 +31,7 @@ const stockMovementValidator = v.object({
     quantity: v.number(),
     balanceAfter: v.number(),
     reason: v.optional(v.string()),
+    note: v.optional(v.string()),
     refId: v.optional(v.string()),
     createdAt: v.number(),
 });
@@ -259,6 +260,74 @@ export const adjust = mutation({
             quantity: delta,
             balanceAfter: newQuantity,
             reason,
+            createdAt: Date.now(),
+        });
+
+        return null;
+    },
+});
+
+/**
+ * Registra uma baixa por perda: planta que morreu, produto vencido, quebrado etc.
+ * A quantidade informada é a quantidade perdida, não a quantidade que restou.
+ */
+export const registerLoss = mutation({
+    args: {
+        productId: v.id("products"),
+        quantity: v.number(),
+        reason: v.string(),
+        note: v.optional(v.string()),
+    },
+    returns: v.null(),
+    handler: async (ctx, args) => {
+        const store = await requireStore(ctx);
+
+        const product = await ctx.db.get(args.productId);
+        if (product === null || product.storeId !== store._id) {
+            throw new ConvexError("Produto não encontrado.");
+        }
+
+        const reason = normalizeSpaces(args.reason);
+        if (!reason) {
+            throw new ConvexError("Escolha o motivo da baixa.");
+        }
+        if (reason.length > 100) {
+            throw new ConvexError("O motivo da baixa está muito comprido. Use até 100 letras.");
+        }
+
+        const note = normalizeSpaces(args.note ?? "");
+        if (note.length > 200) {
+            throw new ConvexError("A observação está muito comprida. Use até 200 letras.");
+        }
+
+        if (!isValidQuantityForUnit(args.quantity, product.unit)) {
+            throw new ConvexError(
+                product.unit === "kg"
+                    ? "Digite a quantidade perdida em quilos. Exemplo: 1,5."
+                    : "Digite uma quantidade inteira de unidades.",
+            );
+        }
+
+        const quantity = Math.round(args.quantity * 1000) / 1000;
+        const currentStock = Math.round(product.stockQty * 1000) / 1000;
+        if (quantity > currentStock) {
+            throw new ConvexError(
+                "A quantidade perdida não pode ser maior que o estoque atual.",
+            );
+        }
+
+        const newStockQty = Math.round((currentStock - quantity) * 1000) / 1000;
+
+        await ctx.db.patch(product._id, { stockQty: newStockQty });
+
+        await ctx.db.insert("stockMovements", {
+            storeId: store._id,
+            productId: product._id,
+            type: "perda",
+            quantity: -quantity,
+            balanceAfter: newStockQty,
+            reason,
+            ...(note ? { note } : {}),
             createdAt: Date.now(),
         });
 

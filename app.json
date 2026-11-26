@@ -2,7 +2,7 @@
   "expo": {
     "name": "Estoque Fácil",
     "slug": "estoque-facil",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "estoquefacil",
@@ -69,6 +69,14 @@
         "projectId": "5816d244-aa60-49af-8457-50c459fa08e9"
       }
     },
-    "owner": "kvaratskhelia_07"
+    "owner": "kvaratskhelia_07",
+    "updates": {
+      "url": "https://u.expo.dev/5816d244-aa60-49af-8457-50c459fa08e9",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

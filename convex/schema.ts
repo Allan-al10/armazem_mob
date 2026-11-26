@@ -23,6 +23,16 @@ export default defineSchema({
         phone: v.optional(v.string()),
         phoneVerificationTime: v.optional(v.number()),
         isAnonymous: v.optional(v.boolean()),
+        // Ciclo de vida da conta. `lastActiveAt` é atualizado no login e pelo
+        // heartbeat do app; o cron diário recalcula `inactiveDays` à meia-noite.
+        lastActiveAt: v.optional(v.number()),
+        inactiveDays: v.optional(v.number()),
+        // Preenchido quando a pessoa desativa a conta. Os dados continuam
+        // guardados e a conta volta ao entrar de novo, dentro de 365 dias.
+        deactivatedAt: v.optional(v.number()),
+        // Preenchido quando começa a exclusão definitiva. Evita que duas
+        // execuções do cron apaguem a mesma conta ao mesmo tempo.
+        purgeStartedAt: v.optional(v.number()),
     })
         .index("email", ["email"])
         .index("phone", ["phone"]),
@@ -76,6 +86,9 @@ export default defineSchema({
         nameQuery: v.string(),
         phone: v.optional(v.string()),
         address: v.optional(v.string()),
+        // Clientes antigos não têm este campo e continuam ativos.
+        // `false` significa desativado, sem apagar o histórico.
+        active: v.optional(v.boolean()),
     })
         .index("by_store", ["storeId"])
         .index("by_store_and_nameQuery", ["storeId", "nameQuery"]),
@@ -161,7 +174,7 @@ export default defineSchema({
         .index("by_store", ["storeId"])
         .index("by_product", ["productId"]),
 
-    // Livro-caixa do estoque: entradas, saídas (vendas) e ajustes.
+    // Livro-caixa do estoque: entradas, saídas (vendas), ajustes e baixas por perda.
     stockMovements: defineTable({
         storeId: v.id("stores"),
         productId: v.id("products"),
@@ -170,6 +183,8 @@ export default defineSchema({
         quantity: v.number(),
         balanceAfter: v.number(),
         reason: v.optional(v.string()),
+        // Detalhe opcional da baixa ou do ajuste (ex.: lote vencido).
+        note: v.optional(v.string()),
         // Quando o movimento nasceu de uma venda, guarda o id dela.
         refId: v.optional(v.string()),
         createdAt: v.number(),

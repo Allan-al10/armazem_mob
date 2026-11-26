@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as accountLifecycle from "../accountLifecycle.js";
 import type * as auth from "../auth.js";
 import type * as authAccount from "../authAccount.js";
 import type * as authConfig from "../authConfig.js";
@@ -35,6 +36,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accountLifecycle: typeof accountLifecycle;
   auth: typeof auth;
   authAccount: typeof authAccount;
   authConfig: typeof authConfig;

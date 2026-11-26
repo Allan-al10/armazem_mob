@@ -293,6 +293,12 @@ export default function HomeScreen() {
 
                 <View style={styles.footerLinks}>
                     <BigButton
+                        label="Clientes"
+                        onPress={() => router.push("/clientes")}
+                        variant="secondary"
+                        icon="👥"
+                    />
+                    <BigButton
                         label="Meus dados"
                         onPress={() => router.push("/meu-cadastro")}
                         variant="secondary"

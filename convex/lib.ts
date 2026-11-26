@@ -12,6 +12,21 @@ export async function requireStore(ctx: QueryCtx | MutationCtx) {
         throw new ConvexError("Entre na sua conta para continuar.");
     }
 
+    const user = await ctx.db.get(userId);
+    if (user === null) {
+        throw new ConvexError("Entre na sua conta para continuar.");
+    }
+    if (user.purgeStartedAt !== undefined) {
+        throw new ConvexError(
+            "Esta conta foi encerrada por inatividade. Crie uma nova conta para continuar.",
+        );
+    }
+    if (user.deactivatedAt !== undefined) {
+        throw new ConvexError(
+            "Esta conta está desativada. Entre de novo para reativar.",
+        );
+    }
+
     const store = await ctx.db
         .query("stores")
         .withIndex("by_owner", (q) => q.eq("ownerId", userId))

@@ -285,6 +285,7 @@ export const create = mutation({
                     storeId: store._id,
                     name,
                     nameQuery,
+                    active: true,
                     ...(customerPhone ? { phone: customerPhone } : {}),
                     ...(creditData ? { address: creditData.address } : {}),
                 });
@@ -300,7 +301,15 @@ export const create = mutation({
         // quanto para um cliente encontrado pelo nome. O novo número também
         // precisa aparecer na nota desta venda. No fiado, o endereço também é
         // atualizado no cadastro do cliente.
-        const customerPatch: { phone?: string; address?: string } = {};
+        const customerPatch: {
+            phone?: string;
+            address?: string;
+            active?: boolean;
+        } = {};
+        // Usar o cliente de novo é uma forma de reativação natural.
+        if (customer.active === false) {
+            customerPatch.active = true;
+        }
         if (customerPhone && customer.phone !== customerPhone) {
             customerPatch.phone = customerPhone;
         }

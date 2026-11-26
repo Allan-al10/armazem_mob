@@ -45,10 +45,23 @@ export const helpTexts: Record<string, HelpContent> = {
     "meu-cadastro": {
         title: "Meu cadastro",
         steps: [
-            "Aqui você confere os dados da sua conta.",
+            "Aqui você confere os dados da sua conta e do estabelecimento.",
             "Pode corrigir o nome do estabelecimento, CNPJ, telefone e endereço.",
             "Toque em Salvar alterações quando terminar.",
             "Os dados novos passam a aparecer nas próximas notas.",
+            "A linha Dias sem usar mostra o contador de inatividade, atualizado todo dia à meia-noite.",
+            "Se quiser sair sem apagar nada, use Desativar minha conta. Os dados ficam guardados e voltam quando você entrar de novo.",
+            "Depois de 365 dias sem atividade, a conta e todos os dados são apagados definitivamente.",
+        ],
+    },
+    clientes: {
+        title: "Clientes",
+        steps: [
+            "Aqui aparecem os clientes que já compraram na sua loja.",
+            "Use Ativos para ver só quem aparece nas novas vendas ou Todos para incluir os desativados.",
+            "Desativar cliente não apaga o histórico de vendas nem os fiados. Ele só deixa de ser sugerido nas próximas vendas.",
+            "Se o mesmo cliente voltar a comprar, o app reativa o cadastro sozinho pelo nome.",
+            "Toque em Reativar cliente para voltar a sugerir o nome nas vendas.",
         ],
     },
     "chegou-mercadoria": {
@@ -71,8 +84,10 @@ export const helpTexts: Record<string, HelpContent> = {
         steps: [
             "Aqui aparecem os produtos com a quantidade e o preço de venda.",
             "Digite o nome no campo de busca para encontrar um produto.",
+            "Use Ativos para ver só os produtos disponíveis ou Todos para incluir os desativados.",
             "A etiqueta Baixo aparece quando a quantidade chega ao limite.",
             "Toque em um produto para ver preços, estoque e histórico.",
+            "Produtos desativados não aparecem nas novas vendas nem nas entradas. Abra o produto e toque em Reativar produto para voltar a usar.",
             "Para registrar mercadoria que chegou, use a aba Caixa.",
         ],
     },
@@ -82,10 +97,11 @@ export const helpTexts: Record<string, HelpContent> = {
             "Aqui você vê a quantidade atual e o preço de venda.",
             "Pode corrigir o preço de venda, o aviso de estoque baixo e o desconto por quantidade.",
             "No desconto, use o exemplo 4 unidades por R$ 10,00. Deixe os campos vazios para não ter desconto.",
-            "Ajustar estoque serve para perdas, quebras ou contagem.",
-            "Todo ajuste precisa de um motivo e fica registrado no histórico.",
-            "O histórico mostra as entradas, saídas de venda, cancelamentos e ajustes.",
-            "Excluir produto pede confirmação e mantém o histórico de vendas guardado.",
+            "Use Baixa ou perda quando a planta morrer, o produto passar da validade ou quebrar.",
+            "Na baixa, digite quanto foi perdido, escolha o motivo e, se quiser, escreva uma observação.",
+            "Use Ajustar estoque somente para corrigir a quantidade contada.",
+            "O histórico mostra as entradas, saídas de venda, baixas, cancelamentos e ajustes.",
+            "Desativar produto pede confirmação, mantém o histórico guardado e pode ser desfeito em Reativar produto.",
         ],
     },
     vender: {
@@ -195,7 +211,7 @@ export const tutorials: Record<string, TutorialStep[]> = {
         {
             icon: "🧾",
             title: "Suas tarefas",
-            text: "Use o Acesso rápido para abrir Produtos, Caixa, Nota, Vendas, Fiados ou Meus dados. Você escolhe os atalhos em Configurações.",
+            text: "Use o Acesso rápido para abrir Produtos, Caixa, Nota, Vendas, Fiados, Clientes ou Meus dados. Você escolhe os atalhos em Configurações.",
         },
         {
             icon: "❓",
@@ -250,6 +266,11 @@ export const tutorials: Record<string, TutorialStep[]> = {
             icon: "👆",
             title: "Ver os detalhes",
             text: "Toque em um produto para ver o histórico, mudar o preço, criar um desconto por quantidade ou ajustar a quantidade por perda, quebra ou contagem.",
+        },
+        {
+            icon: "⏸",
+            title: "Produtos desativados",
+            text: "Em Mostrar, toque em Todos para ver os produtos desativados. Eles não aparecem nas vendas, mas o histórico continua guardado. Abra o produto e toque em Reativar produto para voltar a usar.",
         },
     ],
     vender: [
@@ -329,6 +350,10 @@ export const fieldHelp = {
     lowStockThreshold: "Quando a quantidade ficar igual ou menor que este número, o app mostra o aviso de estoque baixo.",
     newQuantity: "Digite a quantidade que você contou de verdade. Pode ser zero.",
     adjustReason: "Escolha o motivo para ficar registrado no histórico do produto.",
+    lossQuantity:
+        "Digite quanto foi perdido, não quanto sobrou. Em quilos, pode usar vírgula: 1,5.",
+    lossReason: "Explique o motivo quando escolher Outro motivo. Ex.: caiu água e estragou.",
+    lossNote: "Opcional. Escreva um detalhe para lembrar depois. Ex.: lote que venceu em novembro.",
     customerName: "Digite o nome de quem está comprando. O nome aparece na nota.",
     customerPhone: "Opcional, mas ajuda a enviar a nota por WhatsApp ou SMS. Digite DDD e número.",
     creditPhone: "Obrigatório no fiado. Digite DDD e número para conseguir cobrar o cliente depois.",

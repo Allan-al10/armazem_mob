@@ -15,7 +15,14 @@ export const FONT_SCALE_LABELS: Record<FontScaleName, string> = {
     xlarge: "Muito grande",
 };
 
-export type QuickAccessKey = "products" | "caixa" | "nota" | "vendas" | "fiados" | "profile";
+export type QuickAccessKey =
+    | "products"
+    | "caixa"
+    | "nota"
+    | "vendas"
+    | "fiados"
+    | "customers"
+    | "profile";
 
 export type QuickAccessItem = {
     key: QuickAccessKey;
@@ -23,7 +30,14 @@ export type QuickAccessItem = {
     subtitle: string;
     icon: string;
     color: "primary" | "accent" | "yellow" | "success" | "danger" | "header";
-    route: "/estoque" | "/caixa" | "/vender" | "/vendas" | "/fiado" | "/meu-cadastro";
+    route:
+        | "/estoque"
+        | "/caixa"
+        | "/vender"
+        | "/vendas"
+        | "/fiado"
+        | "/clientes"
+        | "/meu-cadastro";
 };
 
 export const QUICK_ACCESS_CATALOG: readonly QuickAccessItem[] = [
@@ -68,6 +82,14 @@ export const QUICK_ACCESS_CATALOG: readonly QuickAccessItem[] = [
         route: "/fiado",
     },
     {
+        key: "customers",
+        label: "Clientes",
+        subtitle: "Desativar ou reativar cadastros",
+        icon: "👥",
+        color: "accent",
+        route: "/clientes",
+    },
+    {
         key: "profile",
         label: "Meus dados",
         subtitle: "Dados do estabelecimento",
@@ -82,6 +104,7 @@ export const DEFAULT_QUICK_ACCESS: readonly QuickAccessKey[] = [
     "caixa",
     "nota",
     "vendas",
+    "customers",
 ];
 
 export type AppPreferences = {
