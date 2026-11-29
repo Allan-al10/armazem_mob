@@ -5,6 +5,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { TextField } from "@/components/TextField";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { Screen } from "@/components/Screen";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -12,7 +13,7 @@ import { api, type Id } from "@/lib/api";
 import { formatDateBR } from "@/lib/date";
 import { friendlyError } from "@/lib/errors";
 import { formatCents } from "@/lib/money";
-import { formatPhone } from "@/lib/validation";
+import { formatPhone, normalizeForSearch } from "@/lib/validation";
 import { theme } from "@/theme";
 import { useAppTheme } from "@/themeContext";
 
@@ -35,6 +36,7 @@ export default function CustomerDetailScreen() {
     const deactivateCustomer = useMutation(api.customers.remove);
     const [error, setError] = useState<string | null>(null);
     const [deactivating, setDeactivating] = useState(false);
+    const [search, setSearch] = useState("");
 
     if (!customerIdRaw) {
         return (
@@ -212,22 +214,63 @@ export default function CustomerDetailScreen() {
 
                 {completedSales.length > 0 ? (
                     <>
+                        <TextField
+                            label="Pesquisar compras"
+                            placeholder="Número da venda, data ou valor"
+                            value={search}
+                            onChangeText={setSearch}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                        />
+
                         <Text style={styles.sectionTitle}>Histórico de compras</Text>
-                        {completedSales.map((sale) => (
-                            <View key={sale._id} style={styles.saleRow}>
-                                <View style={styles.saleInfo}>
-                                    <Text style={styles.saleNumber}>
-                                        Venda nº {sale.number.toString().padStart(6, "0")}
+                        {(() => {
+                            const query = normalizeForSearch(search);
+                            const filtered = query
+                                ? completedSales.filter((sale) => {
+                                      const numberText = sale.number
+                                          .toString()
+                                          .padStart(6, "0");
+                                      const dateText = formatDateBR(
+                                          sale.createdAt,
+                                      ).replace(/\//g, "");
+                                      const valueText = formatCents(
+                                          sale.totalCents,
+                                      ).replace(/[^\d]/g, "");
+                                      return (
+                                          numberText.includes(query) ||
+                                          dateText.includes(query) ||
+                                          valueText.includes(query)
+                                      );
+                                  })
+                                : completedSales;
+                            return filtered.length > 0 ? (
+                                filtered.map((sale) => (
+                                    <View key={sale._id} style={styles.saleRow}>
+                                        <View style={styles.saleInfo}>
+                                            <Text style={styles.saleNumber}>
+                                                Venda nº {sale.number.toString().padStart(6, "0")}
+                                            </Text>
+                                            <Text style={styles.saleDate}>
+                                                {formatDateBR(sale.createdAt)}
+                                            </Text>
+                                        </View>
+                                        <Text style={styles.saleTotal}>
+                                            {formatCents(sale.totalCents)}
+                                        </Text>
+                                    </View>
+                                ))
+                            ) : (
+                                <View style={styles.emptyBox}>
+                                    <Text style={styles.emptyTitle}>
+                                        Nenhuma compra encontrada
                                     </Text>
-                                    <Text style={styles.saleDate}>
-                                        {formatDateBR(sale.createdAt)}
+                                    <Text style={styles.emptyText}>
+                                        Confira o número da venda, a data ou o valor digitado.
                                     </Text>
                                 </View>
-                                <Text style={styles.saleTotal}>
-                                    {formatCents(sale.totalCents)}
-                                </Text>
-                            </View>
-                        ))}
+                            );
+                        })()}
                     </>
                 ) : (
                     <View style={styles.emptyBox}>
