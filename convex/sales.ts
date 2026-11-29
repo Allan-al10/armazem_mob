@@ -515,6 +515,21 @@ export const get = query({
     },
 });
 
+/** Lista as vendas de um cliente específico, mais novas primeiro. */
+export const byCustomer = query({
+    args: { customerId: v.id("customers") },
+    returns: v.array(saleValidator),
+    handler: async (ctx, args) => {
+        const store = await requireStore(ctx);
+
+        return await ctx.db
+            .query("sales")
+            .withIndex("by_customer", (q) => q.eq("customerId", args.customerId))
+            .order("desc")
+            .collect();
+    },
+});
+
 /** Lista as vendas mais recentes da loja. */
 export const listRecent = query({
     args: { limit: v.optional(v.number()) },

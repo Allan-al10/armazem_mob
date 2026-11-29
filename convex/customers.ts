@@ -45,6 +45,21 @@ export const list = query({
     },
 });
 
+/** Busca um cliente pelo ID, garantindo que pertence à loja do usuário logado. */
+export const get = query({
+    args: { customerId: v.id("customers") },
+    returns: v.union(customerValidator, v.null()),
+    handler: async (ctx, args) => {
+        const store = await requireStore(ctx);
+
+        const customer = await ctx.db.get(args.customerId);
+        if (customer === null || customer.storeId !== store._id) {
+            return null;
+        }
+        return customer;
+    },
+});
+
 /**
  * Desativa o cliente sem apagar o cadastro nem o histórico de vendas e fiados.
  * Ele deixa de aparecer nas sugestões de novas vendas.

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
+import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { ChoiceRow } from "@/components/ChoiceRow";
 import { ConfirmationBanner } from "@/components/ConfirmationBanner";
@@ -178,15 +179,24 @@ export default function CustomersScreen() {
                                 const inactive = customer.active === false;
                                 const working = workingId === customer._id;
                                 return (
-                                    <View
+                                    <Pressable
                                         key={customer._id}
-                                        style={[
+                                        onPress={() =>
+                                            router.push({
+                                                pathname: "/clientes/[id]",
+                                                params: { id: customer._id },
+                                            })
+                                        }
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Detalhes do cliente ${customer.name}`}
+                                        style={({ pressed }: { pressed: boolean }) => [
                                             styles.card,
                                             {
                                                 backgroundColor: colors.card,
                                                 borderColor: colors.border,
                                                 opacity: inactive ? 0.85 : 1,
                                             },
+                                            pressed ? styles.pressed : null,
                                         ]}
                                     >
                                         <View style={styles.nameRow}>
@@ -275,7 +285,7 @@ export default function CustomersScreen() {
                                                 onCancel={() => setSelected(null)}
                                             />
                                         ) : null}
-                                    </View>
+                                    </Pressable>
                                 );
                             })
                         )}
@@ -350,5 +360,8 @@ const styles = StyleSheet.create({
     detail: {
         fontSize: theme.font.small,
         lineHeight: theme.lineHeight.small,
+    },
+    pressed: {
+        opacity: 0.75,
     },
 });

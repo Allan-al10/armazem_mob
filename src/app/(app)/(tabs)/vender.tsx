@@ -1097,6 +1097,8 @@ export default function SellScreen() {
                         O valor entra em Contas de Fiado. O cliente pode pagar tudo de uma vez
                         ou aos poucos.
                     </Text>
+
+                    <View style={styles.creditSpacer} />
                 </>
             )}
 
@@ -1617,5 +1619,8 @@ const styles = StyleSheet.create({
     },
     pressed: {
         opacity: 0.78,
+    },
+    creditSpacer: {
+        height: theme.spacing.lg,
     },
 });
