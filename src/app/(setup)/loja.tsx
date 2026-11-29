@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { Logo } from "@/components/Logo";
 import { Screen } from "@/components/Screen";
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -76,19 +76,21 @@ export default function StoreSetupScreen() {
                     onPress={() => setLogoutVisible(true)}
                     variant="ghost"
                 />
-            </Screen>
 
-            <ConfirmDialog
-                visible={logoutVisible}
-                title="Sair da conta?"
-                message="Você vai precisar do e-mail e da senha para entrar de novo. Os dados do estabelecimento não serão apagados."
-                confirmLabel="Sim, sair"
-                cancelLabel="Não, ficar"
-                destructive
-                loading={loggingOut}
-                onConfirm={handleLogout}
-                onCancel={() => setLogoutVisible(false)}
-            />
+                {logoutVisible ? (
+                    <ConfirmationBanner
+                        visible
+                        title="Sair da conta?"
+                        message="Você vai precisar do e-mail e da senha para entrar de novo. Os dados do estabelecimento não serão apagados."
+                        confirmLabel="Sim, sair"
+                        cancelLabel="Não, ficar"
+                        destructive
+                        loading={loggingOut}
+                        onConfirm={handleLogout}
+                        onCancel={() => setLogoutVisible(false)}
+                    />
+                ) : null}
+            </Screen>
         </>
     );
 }

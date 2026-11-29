@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Platform, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -336,15 +336,33 @@ export default function SaleNoteScreen() {
                 />
 
                 {!canceled && !creditHasPayment ? (
-                    <BigButton
-                        label="Cancelar venda"
-                        description="Devolver os produtos ao estoque"
-                        variant="danger"
-                        onPress={() => {
-                            setError(null);
-                            setCancelVisible(true);
-                        }}
-                    />
+                    <>
+                        <BigButton
+                            label="Cancelar venda"
+                            description="Devolver os produtos ao estoque"
+                            variant="danger"
+                            onPress={() => {
+                                setError(null);
+                                setCancelVisible(true);
+                            }}
+                        />
+
+                        {cancelVisible ? (
+                            <ConfirmationBanner
+                                visible
+                                title="Cancelar esta venda?"
+                                message={`A venda nº ${formatSaleNumber(
+                                    sale.number,
+                                )} será marcada como cancelada e todos os itens voltam para o estoque. Não dá para desfazer o cancelamento.`}
+                                confirmLabel="Sim, cancelar venda"
+                                cancelLabel="Não, manter venda"
+                                destructive
+                                loading={canceling}
+                                onConfirm={handleCancel}
+                                onCancel={() => setCancelVisible(false)}
+                            />
+                        ) : null}
+                    </>
                 ) : null}
 
                 {creditHasPayment ? (
@@ -354,20 +372,6 @@ export default function SaleNoteScreen() {
                     </Text>
                 ) : null}
             </Screen>
-
-            <ConfirmDialog
-                visible={cancelVisible}
-                title="Cancelar esta venda?"
-                message={`A venda nº ${formatSaleNumber(
-                    sale.number,
-                )} será marcada como cancelada e todos os itens voltam para o estoque. Não dá para desfazer o cancelamento.`}
-                confirmLabel="Sim, cancelar venda"
-                cancelLabel="Não, manter venda"
-                destructive
-                loading={canceling}
-                onConfirm={handleCancel}
-                onCancel={() => setCancelVisible(false)}
-            />
         </>
     );
 }

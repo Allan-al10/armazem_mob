@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { ChoiceRow } from "@/components/ChoiceRow";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MoneyInput } from "@/components/MoneyInput";
@@ -1108,6 +1108,26 @@ export default function SellScreen() {
                 variant="success"
                 disabled={cashInsufficient}
             />
+
+            {confirmVisible ? (
+                <ConfirmationBanner
+                    visible
+                    title="Finalizar venda?"
+                    message={`Cliente: ${normalizeSpaces(customerName)}\nTotal: ${formatCents(
+                        totalCents,
+                    )}\nPagamento: ${PAYMENT_LABELS[paymentMethod]}${
+                        paymentMethod === "credit_account"
+                            ? `\nFiado para ${formatDateBR(creditDueDate)}`
+                            : ""
+                    }\n\nO estoque será baixado agora.`}
+                    confirmLabel="Sim, finalizar venda"
+                    cancelLabel="Não, voltar"
+                    loading={saving}
+                    onConfirm={handleConfirmSale}
+                    onCancel={() => setConfirmVisible(false)}
+                />
+            ) : null}
+
             <BigButton
                 label="Voltar ao resumo"
                 onPress={() => {
@@ -1160,23 +1180,6 @@ export default function SellScreen() {
                     onClose={() => setQuantityEditorId(null)}
                 />
             ) : null}
-
-            <ConfirmDialog
-                visible={confirmVisible}
-                title="Finalizar venda?"
-                message={`Cliente: ${normalizeSpaces(customerName)}\nTotal: ${formatCents(
-                    totalCents,
-                )}\nPagamento: ${PAYMENT_LABELS[paymentMethod]}${
-                    paymentMethod === "credit_account"
-                        ? `\nFiado para ${formatDateBR(creditDueDate)}`
-                        : ""
-                }\n\nO estoque será baixado agora.`}
-                confirmLabel="Sim, finalizar venda"
-                cancelLabel="Não, voltar"
-                loading={saving}
-                onConfirm={handleConfirmSale}
-                onCancel={() => setConfirmVisible(false)}
-            />
 
             <TutorialModal
                 visible={tutorial.visible}

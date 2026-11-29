@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { ChoiceRow } from "@/components/ChoiceRow";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { MoneyInput } from "@/components/MoneyInput";
@@ -84,6 +84,12 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [confirmBelowCost, setConfirmBelowCost] = useState(false);
+    const [confirmingEntry, setConfirmingEntry] = useState(false);
+    const [entrySummary, setEntrySummary] = useState<{
+        name: string;
+        quantity: string;
+        unit: string;
+    } | null>(null);
     const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
     const currentUnit: ProductUnit =
@@ -291,6 +297,20 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
             setConfirmBelowCost(true);
             return;
         }
+
+        const quantity = parseQuantity(quantityText);
+        const name = selected ? selected.name : normalizeSpaces(newName);
+        setEntrySummary({
+            name,
+            quantity: formatQuantityWithUnit(quantity, currentUnit),
+            unit: currentUnit === "kg" ? "kg" : currentUnit === "pacote" ? "pacotes" : "unidades",
+        });
+        setConfirmingEntry(true);
+    };
+
+    const handleConfirmEntry = () => {
+        setConfirmingEntry(false);
+        setEntrySummary(null);
         void saveEntry();
     };
 
@@ -521,21 +541,43 @@ export function ReceiveStockScreen({ inTab = false }: { inTab?: boolean }) {
                     variant="accent"
                     style={styles.save}
                 />
-            </Screen>
 
-            <ConfirmDialog
-                visible={confirmBelowCost}
-                title="Vender abaixo do custo?"
-                message={`O preço de venda (${formatCents(salePriceCents)}) é menor que o custo (${formatCents(
-                    unitCostCents,
-                )}). Deseja salvar mesmo assim?`}
-                confirmLabel="Sim, salvar"
-                cancelLabel="Não, corrigir"
-                destructive
-                loading={saving}
-                onConfirm={() => void saveEntry()}
-                onCancel={() => setConfirmBelowCost(false)}
-            />
+                {confirmBelowCost ? (
+                    <ConfirmationBanner
+                        visible
+                        title="Vender abaixo do custo?"
+                        message={`O preço de venda (${formatCents(salePriceCents)}) é menor que o custo (${formatCents(
+                            unitCostCents,
+                        )}). Deseja salvar mesmo assim?`}
+                        confirmLabel="Sim, salvar"
+                        cancelLabel="Não, corrigir"
+                        destructive
+                        loading={saving}
+                        onConfirm={() => void saveEntry()}
+                        onCancel={() => setConfirmBelowCost(false)}
+                    />
+                ) : null}
+
+                {confirmingEntry ? (
+                    <ConfirmationBanner
+                        visible
+                        title="Confirmar entrada de mercadoria"
+                        message={
+                            entrySummary
+                                ? `Você vai dar entrada de ${entrySummary.quantity} de ${entrySummary.name}. Confirma?`
+                                : "Confirma a entrada dessa mercadoria?"
+                        }
+                        confirmLabel="Sim, confirmar"
+                        cancelLabel="Não, voltar"
+                        loading={saving}
+                        onConfirm={handleConfirmEntry}
+                        onCancel={() => {
+                            setConfirmingEntry(false);
+                            setEntrySummary(null);
+                        }}
+                    />
+                ) : null}
+            </Screen>
 
             <TutorialModal
                 visible={tutorial.visible}

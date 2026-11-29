@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { ChoiceRow } from "@/components/ChoiceRow";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { Screen } from "@/components/Screen";
@@ -256,6 +256,25 @@ export default function CustomersScreen() {
                                                 else setSelected(customer);
                                             }}
                                         />
+
+                                        {selected !== null &&
+                                        selected._id === customer._id ? (
+                                            <ConfirmationBanner
+                                                visible
+                                                title="Desativar cliente?"
+                                                message={`Tem certeza que deseja desativar "${
+                                                    customer.name
+                                                }"? O nome deixa de aparecer nas novas vendas, mas o histórico de vendas e fiados continua guardado. Você pode reativar depois.`}
+                                                confirmLabel="Sim, desativar"
+                                                cancelLabel="Não, manter"
+                                                destructive
+                                                loading={workingId === customer._id}
+                                                onConfirm={() => {
+                                                    if (selected) void handleDeactivate(selected);
+                                                }}
+                                                onCancel={() => setSelected(null)}
+                                            />
+                                        ) : null}
                                     </View>
                                 );
                             })
@@ -263,22 +282,6 @@ export default function CustomersScreen() {
                     </>
                 )}
             </Screen>
-
-            <ConfirmDialog
-                visible={selected !== null}
-                title="Desativar cliente?"
-                message={`Tem certeza que deseja desativar "${
-                    selected?.name ?? ""
-                }"? O nome deixa de aparecer nas novas vendas, mas o histórico de vendas e fiados continua guardado. Você pode reativar depois.`}
-                confirmLabel="Sim, desativar"
-                cancelLabel="Não, manter"
-                destructive
-                loading={selected !== null && workingId === selected._id}
-                onConfirm={() => {
-                    if (selected) void handleDeactivate(selected);
-                }}
-                onCancel={() => setSelected(null)}
-            />
         </>
     );
 }

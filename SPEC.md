@@ -350,7 +350,7 @@ Marcar conforme concluir. Fases já cobertas pelo projeto existente (ver Seção
 - [x] Testes unitários dos cálculos (Vitest + convex-test; 47 testes)
 - [ ] Teste com pessoas reais de 50+ anos e ajustes
 - [ ] Validar push, voz, impressão/PDF, compartilhamento e links em aparelho físico
-- [ ] Configurar deployment Convex de produção e projeto EAS
+- [x] Configurar deployment Convex de produção (reliable-butterfly-312)
 - [ ] Build final (EAS Build)
 
 > A barra de abas usa alvos de pelo menos 56 dp, contraste alto e altura ajustada à escala de fonte do sistema. O teste com pessoas de 50+, o push em aparelho físico, o backend de produção e o build EAS continuam pendentes porque dependem de sessões com usuários, aparelhos e credenciais externas. O bundle web foi validado após a reformulação; a validação em aparelho físico ainda não foi executada.

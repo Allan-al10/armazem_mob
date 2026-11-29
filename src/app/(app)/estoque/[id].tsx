@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { ChoiceRow } from "@/components/ChoiceRow";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -198,21 +198,23 @@ function PriceAndThresholdForm({ product }: { product: ProductRecord }) {
 
             <BigButton label="Salvar dados" onPress={handleSave} loading={saving} icon="✓" />
 
-            <ConfirmDialog
-                visible={confirmBelowCost}
-                title="Preço abaixo do custo?"
-                message={`O preço de venda (${formatCents(
-                    salePriceCents,
-                )}) é menor que o último custo (${formatCents(
-                    product.lastUnitCostCents,
-                )}). Deseja salvar mesmo assim?`}
-                confirmLabel="Sim, salvar"
-                cancelLabel="Não, corrigir"
-                destructive
-                loading={saving}
-                onConfirm={() => void persist()}
-                onCancel={() => setConfirmBelowCost(false)}
-            />
+            {confirmBelowCost ? (
+                <ConfirmationBanner
+                    visible
+                    title="Preço abaixo do custo?"
+                    message={`O preço de venda (${formatCents(
+                        salePriceCents,
+                    )}) é menor que o último custo (${formatCents(
+                        product.lastUnitCostCents,
+                    )}). Deseja salvar mesmo assim?`}
+                    confirmLabel="Sim, salvar"
+                    cancelLabel="Não, corrigir"
+                    destructive
+                    loading={saving}
+                    onConfirm={() => void persist()}
+                    onCancel={() => setConfirmBelowCost(false)}
+                />
+            ) : null}
         </View>
     );
 }
@@ -1012,21 +1014,23 @@ export default function ProductDetailScreen() {
                     }}
                     style={styles.deleteButton}
                 />
-            </Screen>
 
-            <ConfirmDialog
-                visible={deleteVisible}
-                title="Desativar produto?"
-                message={`Tem certeza que deseja desativar "${product.name}"? Ele deixa de aparecer para novas vendas e entradas, mas o histórico continua guardado. Você pode reativar depois.`}
-                confirmLabel="Sim, desativar"
-                cancelLabel="Não, manter"
-                destructive
-                loading={deleting}
-                onConfirm={() => {
-                    void handleDelete();
-                }}
-                onCancel={() => setDeleteVisible(false)}
-            />
+                {deleteVisible ? (
+                    <ConfirmationBanner
+                        visible
+                        title="Desativar produto?"
+                        message={`Tem certeza que deseja desativar "${product.name}"? Ele deixa de aparecer para novas vendas e entradas, mas o histórico continua guardado. Você pode reativar depois.`}
+                        confirmLabel="Sim, desativar"
+                        cancelLabel="Não, manter"
+                        destructive
+                        loading={deleting}
+                        onConfirm={() => {
+                            void handleDelete();
+                        }}
+                        onCancel={() => setDeleteVisible(false)}
+                    />
+                ) : null}
+            </Screen>
         </>
     );
 }

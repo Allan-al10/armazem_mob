@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { Screen } from "@/components/Screen";
@@ -155,22 +155,24 @@ export default function MyRegistrationScreen() {
                         variant="danger"
                         onPress={() => setDeactivateVisible(true)}
                     />
+
+                    {deactivateVisible ? (
+                        <ConfirmationBanner
+                            visible
+                            title="Desativar sua conta?"
+                            message="Você vai sair da conta agora. A loja, os produtos, os clientes e o histórico continuam guardados. Para voltar, basta entrar com o mesmo e-mail e senha ou com o Google. Depois de 365 dias sem atividade, tudo será apagado e não poderá ser recuperado."
+                            confirmLabel="Sim, desativar"
+                            cancelLabel="Não, manter"
+                            destructive
+                            loading={deactivating}
+                            onConfirm={() => {
+                                void handleDeactivate();
+                            }}
+                            onCancel={() => setDeactivateVisible(false)}
+                        />
+                    ) : null}
                 </View>
             </Screen>
-
-            <ConfirmDialog
-                visible={deactivateVisible}
-                title="Desativar sua conta?"
-                message="Você vai sair da conta agora. A loja, os produtos, os clientes e o histórico continuam guardados. Para voltar, basta entrar com o mesmo e-mail e senha ou com o Google. Depois de 365 dias sem atividade, tudo será apagado e não poderá ser recuperado."
-                confirmLabel="Sim, desativar"
-                cancelLabel="Não, manter"
-                destructive
-                loading={deactivating}
-                onConfirm={() => {
-                    void handleDeactivate();
-                }}
-                onCancel={() => setDeactivateVisible(false)}
-            />
         </>
     );
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { BigActionButton } from "@/components/BigActionButton";
 import { BigButton } from "@/components/BigButton";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ConfirmationBanner } from "@/components/ConfirmationBanner";
 import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { Screen } from "@/components/Screen";
@@ -309,22 +309,25 @@ export default function HomeScreen() {
                         onPress={() => setLogoutVisible(true)}
                         variant="ghost"
                     />
+
+                    {logoutVisible ? (
+                        <ConfirmationBanner
+                            visible
+                            title="Sair da conta?"
+                            message="Você vai precisar do e-mail e da senha para entrar de novo. Seus dados continuam salvos."
+                            confirmLabel="Sim, sair"
+                            cancelLabel="Não, ficar"
+                            destructive
+                            loading={loggingOut}
+                            onConfirm={handleLogout}
+                            onCancel={() => setLogoutVisible(false)}
+                        />
+                    ) : null}
+
                 </View>
 
                 <Text style={styles.version}>Estoque Fácil • versão 1.0</Text>
             </Screen>
-
-            <ConfirmDialog
-                visible={logoutVisible}
-                title="Sair da conta?"
-                message="Você vai precisar do e-mail e da senha para entrar de novo. Seus dados continuam salvos."
-                confirmLabel="Sim, sair"
-                cancelLabel="Não, ficar"
-                destructive
-                loading={loggingOut}
-                onConfirm={handleLogout}
-                onCancel={() => setLogoutVisible(false)}
-            />
 
             <TutorialModal
                 visible={tutorial.visible}
