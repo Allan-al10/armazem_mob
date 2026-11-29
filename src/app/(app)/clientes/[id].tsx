@@ -71,6 +71,12 @@ export default function CustomerDetailScreen() {
         (sum, sale) => sum + sale.totalCents,
         0,
     );
+    const cardSalesCount = completedSales.filter(
+        (sale) => sale.paymentMethod === "card",
+    ).length;
+    const creditSalesCount = completedSales.filter(
+        (sale) => sale.paymentMethod === "credit_account",
+    ).length;
     const inactive = customer.active === false;
 
     const handleDeactivate = async () => {
@@ -172,6 +178,20 @@ export default function CustomerDetailScreen() {
                         label={String(completedSales.length)}
                         description="Compras realizadas"
                         variant="secondary"
+                        style={styles.summaryButton}
+                        onPress={() => {}}
+                    />
+                    <BigButton
+                        label={String(cardSalesCount)}
+                        description="Pagamentos em cartão"
+                        variant="secondary"
+                        style={styles.summaryButton}
+                        onPress={() => {}}
+                    />
+                    <BigButton
+                        label={String(creditSalesCount)}
+                        description="Compras fiado"
+                        variant="danger"
                         style={styles.summaryButton}
                         onPress={() => {}}
                     />
