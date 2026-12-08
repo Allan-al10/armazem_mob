@@ -11,8 +11,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://reliable-butterfly-312.convex.cloud",
-        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://reliable-butterfly-312.convex.site"
+        "EXPO_PUBLIC_CONVEX_URL": "https://dynamic-swan-561.convex.cloud",
+        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://dynamic-swan-561.convex.site"
       },
       "channel": "development"
     },
@@ -23,8 +23,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://reliable-butterfly-312.convex.cloud",
-        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://reliable-butterfly-312.convex.site"
+        "EXPO_PUBLIC_CONVEX_URL": "https://dynamic-swan-561.convex.cloud",
+        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://dynamic-swan-561.convex.site"
       },
       "channel": "preview"
     },
@@ -34,8 +34,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_CONVEX_URL": "https://reliable-butterfly-312.convex.cloud",
-        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://reliable-butterfly-312.convex.site"
+        "EXPO_PUBLIC_CONVEX_URL": "https://dynamic-swan-561.convex.cloud",
+        "EXPO_PUBLIC_CONVEX_SITE_URL": "https://dynamic-swan-561.convex.site"
       },
       "channel": "production"
     }

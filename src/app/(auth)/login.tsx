@@ -3,7 +3,7 @@ import { useAction, useConvex, useQuery } from "convex/react";
 import { makeRedirectUri } from "expo-auth-session";
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { BigButton } from "@/components/BigButton";
 import { FormErrorSummary } from "@/components/FormErrorSummary";
@@ -38,7 +38,17 @@ export default function LoginScreen() {
     const [formError, setFormError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [googleLoading, setGoogleLoading] = useState(false);
+    const [backendUnresponsive, setBackendUnresponsive] = useState(false);
     const busy = loading || googleLoading;
+
+    // Se a query de provedores não responder em 8s, considera que o servidor
+    // não está disponível (ex.: `npx convex dev` não rodando) e não deixa o
+    // botão do Google preso em "verificando disponibilidade" para sempre.
+    useEffect(() => {
+        if (providers !== undefined) return;
+        const id = setTimeout(() => setBackendUnresponsive(true), 8000);
+        return () => clearTimeout(id);
+    }, [providers]);
 
     // Ao voltar para a entrada, descarta credenciais pendentes de um cadastro
     // que não foi concluído.
@@ -192,11 +202,13 @@ export default function LoginScreen() {
     };
 
     const googleDescription =
-        providers === undefined
-            ? "Verificando disponibilidade..."
-            : !googleEnabled
-              ? "Login com Google indisponível no momento."
-              : undefined;
+        backendUnresponsive
+            ? "Não foi possível verificar os métodos de login. Confira se o backend está rodando e tente novamente."
+            : providers === undefined
+              ? "Verificando disponibilidade..."
+              : !googleEnabled
+                ? "Login com Google indisponível no momento."
+                : undefined;
 
     return (
         <>
